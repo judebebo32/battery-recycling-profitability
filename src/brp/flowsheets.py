@@ -31,7 +31,7 @@ def _units(chem, route):
         "Pyro + refining": ["Smelting\n(~1,400-1,500 C, reductant)", "Alloy (Ni-Co-Cu) +\nslag (Li, Al, Mn)",
                             "Hydrometallurgical alloy refining", "Li recovery from slag / dust\n(optional)"],
         "Direct regeneration": ["Cathode / anode separation\n(delamination, flotation)", "Impurity purge\n(wash, magnetic)",
-                                "Relithiation\n(+ Li2CO3 makeup)", "Re-annealing / re-sintering\n-> recycled CAM"],
+                                "Relithiation\n(+ Li2CO3 makeup)", "Re-annealing / re-sintering\nto recycled CAM"],
         "Mechanical / black mass": ["Black mass sold as intermediate\n(payables: Li, Ni, Co; Mn and graphite = 0)"],
         "Lead smelting": ["Battery breaking +\npaste desulfurisation", "Reverberatory / rotary\nfurnace smelting", "Refining / alloying"],
         "NiMH hydro": ["Dismantling + shredding", "Acid leaching", "Ni / Co / REE recovery\n(precipitation, SX)"],
@@ -40,74 +40,89 @@ def _units(chem, route):
 
 
 def dot_for_case(chem: str, route: str, inp: m.Inputs, res: dict) -> str:
+    """Process-flow-diagram style: sharp unit boxes with IDs, numbered streams, stream table."""
     mb = res["mass_balance"].loc[(chem, route)]
     eco = res["economics"].loc[(chem, route)]
     f, r = inp.feed.loc[chem], inp.routes.loc[route]
     lib = chem in m.LIB
-    comp = {"Cathode": f.cathode, "Graphite": f.graphite, "Cu": f.cu, "Al": f.al, "Steel": f.steel,
-            "Pb": f.pb, "Zn": f.zn, "Plastic": f.plastic}
-    comp = {k: v * 1000 for k, v in comp.items() if v > 0}
-    other = 1000 - sum(comp.values())
-    g = ['digraph G {\n  rankdir=TB; fontname="Helvetica"; nodesep=0.3; ranksep=0.45;\n'
-         '  node [fontname="Helvetica", fontsize=10]; edge [fontname="Helvetica", fontsize=9];\n'
-         f'  labelloc=t; label="Mass-balance flowsheet - {chem} via {route}  (basis: 1,000 kg feed)"; fontsize=14;\n']
-    g.append(_node("feed", f"Spent {chem}\n1,000 kg\n(feed cost {eco.feed:+,.0f} USD/t;\n{eco.throughput_tpy:,.0f} t/y)", AMBER))
-    g.append(_node("pre", f"Pre-treatment\ndischarge, dismantle, shred, sort\n(pretreat cost {r.pretreat:,.0f} USD/t)", BLUE))
-    g.append(_edge("feed", "pre"))
-    comp_txt = "\\n".join(f"{k} {_kg(v,0)}" for k, v in comp.items()) + f"\\nElectrolyte/binder/other {_kg(max(other,0),0)}"
-    g.append(_node("comp", "Feed composition (kg/t, workbook)\n" + comp_txt.replace("\\n", "\n"), GREY, "note"))
-    g.append("  feed -> comp [style=dotted, arrowhead=none];\n")
-    # pretreatment outputs (metal fractions, yields of the route)
-    pre_prod = []
-    for key, lab in [("Cu", "Cu foil/wire"), ("Al", "Al"), ("Steel", "Steel casing"), ("Plastic", "Plastic")]:
+    streams = []          # (no, description, kg/t or text)
+
+    def S(desc, val):
+        streams.append((len(streams) + 1, desc, val))
+        return len(streams)
+
+    g = ['digraph PFD {\n  rankdir=TB; splines=ortho; nodesep=0.5; ranksep=0.45; newrank=true;\n'
+         '  node [fontname="Helvetica", fontsize=10]; edge [fontname="Helvetica", fontsize=9, arrowsize=0.7];\n'
+         f'  labelloc=t; fontsize=13; label="Process flow diagram and mass balance: {chem} / {route}   (basis 1,000 kg feed)";\n']
+    unit = lambda n, ttl, body="": g.append(
+        f'  {n} [shape=box, style=filled, fillcolor="white", penwidth=1.6, label=<<B>{n.replace("U","U-")}</B><BR/>{ttl}{("<BR/><FONT POINT-SIZE=\'8\'>" + body + "</FONT>") if body else ""}>];\n')
+
+    def stream(a_, b_, desc, val, style=""):
+        k = S(desc, val)
+        sid = f"s{k}"
+        g.append(f'  {sid} [shape=circle, width=0.28, fixedsize=true, fontsize=9, label="{k}", style=filled, fillcolor="#f2f2f2"];\n')
+        g.append(f'  {a_} -> {sid} [arrowhead=none{style}];\n  {sid} -> {b_} [{style.lstrip(",")}];\n')
+        return k
+
+    def terminal(n, text, shape="plaintext"):
+        g.append(f'  {n} [shape={shape}, label="{text}", fontname="Helvetica-Bold"];\n')
+
+    terminal("IN", "Spent\\n" + chem)
+    unit("U101", "Discharge &amp; dismantling")
+    unit("U102", "Shredding, screening,<BR/>magnetic / eddy separation",
+         f"pretreatment {r.pretreat:,.0f} USD/t")
+    stream("IN", "U101", f"Spent {chem} received", 1000.0)
+    stream("U101", "U102", "Discharged / dismantled cells", 1000.0)
+    # pretreatment products
+    for key, lab in [("Cu", "Copper"), ("Al", "Aluminium"), ("Steel", "Steel"), ("Plastic", "Plastics")]:
         v = mb[key]
         if v > 0:
-            pre_prod.append((key, lab, v))
-    for i, (key, lab, v) in enumerate(pre_prod):
-        g.append(_node(f"p_{key}", f"{lab}\n{_kg(v)} kg", GREEN))
-        g.append(_edge("pre", f"p_{key}"))
-    # core process chain
-    units = _units(chem, route)
-    prev = "pre"
+            terminal(f"P_{key}", lab, "box")
+            stream("U102", f"P_{key}", f"{lab} fraction", v)
+    last = "U102"
     if route == "Mechanical / black mass":
         bm = mb["Black mass"]
-        g.append(_node("bm", f"Black mass (cathode + graphite)\n{_kg(bm)} kg\n(payables applied in revenue)", GREEN))
-        g.append(_edge("pre", "bm", "cathode x Li yield\n+ graphite x yield"))
-        g.append(_node("note", units[0], GREY, "note"))
-        g.append("  bm -> note [style=dotted, arrowhead=none];\n")
-        endnode = "bm"
+        terminal("P_BM", "Black mass\\n(sold, payables)", "box")
+        stream("U102", "P_BM", "Black mass (cathode + graphite, after yields)", bm)
     else:
+        if lib:
+            bmk = 1000 * (f.cathode + f.graphite)
+            first = None
+        units = _units(chem, route)
+        ids = []
         for i, u in enumerate(units):
-            n = f"u{i}"
-            cost = ""
-            if i == 0:
-                cost = f"\n[reagents {eco.reagents:,.0f}, energy {eco.energy:,.0f}\nwaste {eco.waste:,.0f}, labour {eco.labor:,.0f} USD/t]"
-            g.append(_node(n, u + cost, BLUE))
-            if i == 0 and lib:
-                bmk = 1000 * (f.cathode + f.graphite)
-                g.append(_node("bm0", f"Black mass (model-implied)\ncathode + graphite\n{_kg(bmk)} kg before yields", GREEN))
-                g.append(_edge("pre", "bm0"))
-                g.append(_edge("bm0", n))
-            else:
-                g.append(_edge(prev, n))
-            prev = n
-        endnode = prev
-        prods = [("Li2CO3", "Li2CO3"), ("Ni", "Ni"), ("Co", "Co"), ("Mn", "Mn"), ("FePO4", "FePO4"),
-                 ("CAM", "Recycled CAM"), ("Graphite", "Graphite"), ("Pb", "Pb"), ("Zn", "Zn"), ("REE", "REE")]
-        for key, lab in prods:
+            n = f"U2{i+1:02d}"
+            body = (f"reagents {eco.reagents:,.0f}, energy {eco.energy:,.0f}, labour {eco.labor:,.0f} USD/t" if i == 0 else "")
+            unit(n, u.replace("\n", "<BR/>"), body)
+            ids.append(n)
+        if lib:
+            stream("U102", ids[0], "Black mass feed (cathode + graphite, before yields)", bmk)
+        else:
+            stream("U102", ids[0], "Pretreated material to main process", max(1000 - sum(mb[k] for k in ["Cu","Al","Steel","Plastic"]), 0))
+        g.append(f'  R_in [shape=plaintext, label="Reagents / energy"];\n')
+        stream("R_in", ids[0], "Process chemicals and energy (cost only, not modelled in kg)", f"{eco.reagents+eco.energy:,.0f} USD/t")
+        for a_, b_ in zip(ids, ids[1:]):
+            stream(a_, b_, "Intermediate (internal stream, not separately modelled)", "n/m")
+        last = ids[-1]
+        for key, lab in [("Li2CO3", "Li2CO3"), ("Ni", "Nickel product"), ("Co", "Cobalt product"), ("Mn", "Manganese product"),
+                         ("FePO4", "FePO4"), ("CAM", "Recycled cathode (CAM)"), ("Graphite", "Graphite"),
+                         ("Pb", "Lead"), ("Zn", "Zinc"), ("REE", "Rare earths")]:
             v = mb[key]
             if v > 0:
-                g.append(_node(f"o_{key}", f"{lab}\n{_kg(v)} kg", GREEN))
-                g.append(_edge(endnode, f"o_{key}"))
-    # losses / unrecovered
-    g.append(_node("loss", f"Unrecovered / losses / wastes\n{_kg(mb['Unrecovered'])} kg\n(waste cost {eco.waste:,.0f} USD/t)", RED))
-    g.append(_edge("pre", "loss", "rejects"))
+                terminal(f"P_{key}", lab, "box")
+                stream(last, f"P_{key}", lab, v)
+    terminal("W", "Wastes / losses", "box")
+    stream("U102", "W", "Rejects (separation losses, electrolyte, binder)", "-", ",style=dashed")
     if route != "Mechanical / black mass":
-        g.append(_edge(endnode, "loss", "slag, residue,\nwastewater"))
-    g.append(_node("econ", f"Revenue {eco.revenue:,.0f} USD/t\nTotal cost {eco.total_cost:,.0f} USD/t\nMargin {eco.margin:+,.0f} USD/t",
-                   AMBER, "box"))
-    g.append("  { rank=sink; econ; }\n")
-    g.append(_edge("loss", "econ", "") if False else "")
+        stream(last, "W", "Residue, slag, effluent", "-", ",style=dashed")
+    # stream table
+    rows = "".join(f'<TR><TD>{k}</TD><TD ALIGN="LEFT">{d}</TD><TD ALIGN="RIGHT">{(f"{v:,.1f}" if isinstance(v,(int,float)) else v)}</TD></TR>'
+                   for k, d, v in streams)
+    rows += f'<TR><TD></TD><TD ALIGN="LEFT"><B>Total unrecovered / losses (model)</B></TD><TD ALIGN="RIGHT"><B>{mb["Unrecovered"]:,.1f}</B></TD></TR>'
+    rows += f'<TR><TD></TD><TD ALIGN="LEFT"><B>Revenue / total cost / margin, USD/t</B></TD><TD ALIGN="RIGHT"><B>{eco.revenue:,.0f} / {eco.total_cost:,.0f} / {eco.margin:+,.0f}</B></TD></TR>'
+    g.append('  TBL [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="3">'
+             '<TR><TD BGCOLOR="#e8e8e8"><B>No.</B></TD><TD BGCOLOR="#e8e8e8"><B>Stream</B></TD><TD BGCOLOR="#e8e8e8"><B>kg / t feed</B></TD></TR>'
+             + rows + '</TABLE>>];\n  { rank=same; TBL; U101; }\n')
     g.append("}\n")
     return "".join(g)
 
@@ -117,7 +132,13 @@ def render(dot: str, path_noext: Path, fmt="png", dpi=170):
     src = path_noext.with_suffix(".dot")
     src.write_text(dot)
     if shutil.which("dot"):
-        subprocess.run(["dot", f"-T{fmt}", f"-Gdpi={dpi}", str(src), "-o", str(path_noext.with_suffix("." + fmt))], check=True)
+        out = str(path_noext.with_suffix("." + fmt))
+        cmd = ["dot", f"-T{fmt}", f"-Gdpi={dpi}", str(src), "-o", out]
+        try:
+            subprocess.run(cmd, check=True, capture_output=True)
+        except subprocess.CalledProcessError:   # ortho router can fail on some graphs
+            src.write_text(dot.replace("splines=ortho", "splines=polyline"))
+            subprocess.run(cmd, check=True)
 
 
 def methodology_dot() -> str:
@@ -137,4 +158,4 @@ def methodology_dot() -> str:
     s += [b("vf", "9. Verification\nPython port vs workbook cached values (0 mismatches)\nreference and price check against sources", RED)]
     s += [b("out", "10. Outputs\ntables (results/*.csv), figures, flowsheets", AMBER)]
     s += ["  in -> st -> mb -> rv -> ec -> dc -> sn -> au -> out;\n  ec -> vf; mb -> vf; vf -> out [style=dashed];\n}\n"]
-    return "".join(s)
+    return "".join(s).replace('style="rounded,filled"', 'style="filled", penwidth=1.4').replace("nodesep=0.35; ranksep=0.45;", "nodesep=0.35; ranksep=0.45; splines=ortho;")
