@@ -1,0 +1,24 @@
+digraph G {
+  rankdir=TB; fontname="Helvetica"; nodesep=0.3; ranksep=0.45;
+  node [fontname="Helvetica", fontsize=10]; edge [fontname="Helvetica", fontsize=9];
+  labelloc=t; label="Mass-balance flowsheet - LFP via Mechanical / black mass  (basis: 1,000 kg feed)"; fontsize=14;
+  feed [label="Spent LFP\n1,000 kg\n(feed cost -150 USD/t;\n8,500 t/y)", shape=box, style="rounded,filled", fillcolor="#fff3cd"];
+  pre [label="Pre-treatment\ndischarge, dismantle, shred, sort\n(pretreat cost 300 USD/t)", shape=box, style="rounded,filled", fillcolor="#dbe9f6"];
+  feed -> pre;
+  comp [label="Feed composition (kg/t, workbook)\nCathode 280\nGraphite 160\nCu 120\nAl 150\nSteel 80\nElectrolyte/binder/other 210", shape=note, style="rounded,filled", fillcolor="#eeeeee"];
+  feed -> comp [style=dotted, arrowhead=none];
+  p_Cu [label="Cu foil/wire\n114.0 kg", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  pre -> p_Cu;
+  p_Al [label="Al\n135.0 kg", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  pre -> p_Al;
+  p_Steel [label="Steel casing\n72.0 kg", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  pre -> p_Steel;
+  bm [label="Black mass (cathode + graphite)\n418.0 kg\n(payables applied in revenue)", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  pre -> bm [label="cathode x Li yield\n+ graphite x yield"];
+  note [label="Black mass sold as intermediate\n(payables: Li, Ni, Co; Mn and graphite = 0)", shape=note, style="rounded,filled", fillcolor="#eeeeee"];
+  bm -> note [style=dotted, arrowhead=none];
+  loss [label="Unrecovered / losses / wastes\n261.0 kg\n(waste cost 120 USD/t)", shape=box, style="rounded,filled", fillcolor="#f8d7da"];
+  pre -> loss [label="rejects"];
+  econ [label="Revenue 1,478 USD/t\nTotal cost 1,262 USD/t\nMargin +216 USD/t", shape=box, style="rounded,filled", fillcolor="#fff3cd"];
+  { rank=sink; econ; }
+}

@@ -1,0 +1,31 @@
+digraph G {
+  rankdir=TB; fontname="Helvetica"; nodesep=0.3; ranksep=0.45;
+  node [fontname="Helvetica", fontsize=10]; edge [fontname="Helvetica", fontsize=9];
+  labelloc=t; label="Mass-balance flowsheet - NiMH via NiMH hydro  (basis: 1,000 kg feed)"; fontsize=14;
+  feed [label="Spent NiMH\n1,000 kg\n(feed cost +800 USD/t;\n1,800 t/y)", shape=box, style="rounded,filled", fillcolor="#fff3cd"];
+  pre [label="Pre-treatment\ndischarge, dismantle, shred, sort\n(pretreat cost 270 USD/t)", shape=box, style="rounded,filled", fillcolor="#dbe9f6"];
+  feed -> pre;
+  comp [label="Feed composition (kg/t, workbook)\nSteel 250\nPlastic 60\nElectrolyte/binder/other 690", shape=note, style="rounded,filled", fillcolor="#eeeeee"];
+  feed -> comp [style=dotted, arrowhead=none];
+  p_Steel [label="Steel casing\n225.0 kg", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  pre -> p_Steel;
+  p_Plastic [label="Plastic\n30.0 kg", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  pre -> p_Plastic;
+  u0 [label="Dismantling + shredding\n[reagents 550, energy 120\nwaste 180, labour 130 USD/t]", shape=box, style="rounded,filled", fillcolor="#dbe9f6"];
+  pre -> u0;
+  u1 [label="Acid leaching", shape=box, style="rounded,filled", fillcolor="#dbe9f6"];
+  u0 -> u1;
+  u2 [label="Ni / Co / REE recovery\n(precipitation, SX)", shape=box, style="rounded,filled", fillcolor="#dbe9f6"];
+  u1 -> u2;
+  o_Ni [label="Ni\n180.0 kg", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  u2 -> o_Ni;
+  o_Co [label="Co\n36.0 kg", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  u2 -> o_Co;
+  o_REE [label="REE\n56.0 kg", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  u2 -> o_REE;
+  loss [label="Unrecovered / losses / wastes\n473.0 kg\n(waste cost 180 USD/t)", shape=box, style="rounded,filled", fillcolor="#f8d7da"];
+  pre -> loss [label="rejects"];
+  u2 -> loss [label="slag, residue,\nwastewater"];
+  econ [label="Revenue 3,873 USD/t\nTotal cost 6,493 USD/t\nMargin -2,620 USD/t", shape=box, style="rounded,filled", fillcolor="#fff3cd"];
+  { rank=sink; econ; }
+}

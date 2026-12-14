@@ -1,0 +1,36 @@
+scenario,chemistry,best_route,margin
+A. Workbook base,LCO,Mechanical / black mass,544.885990127149
+A. Workbook base,NMC111,Mechanical / black mass,-962.805048405141
+A. Workbook base,NMC622,Mechanical / black mass,498.26797522725565
+A. Workbook base,NMC811,Mechanical / black mass,650.4136990250886
+A. Workbook base,NCA,Mechanical / black mass,262.44062452563185
+A. Workbook base,LFP,Mechanical / black mass,215.71258725798384
+A. Workbook base,LMO,Mechanical / black mass,-2853.258946936726
+B. Equal supply (10 kt/y accessible),LCO,Hydro,1288.9266324438695
+B. Equal supply (10 kt/y accessible),NMC111,Mechanical / black mass,375.39131073157887
+B. Equal supply (10 kt/y accessible),NMC622,Mechanical / black mass,753.1625198247257
+B. Equal supply (10 kt/y accessible),NMC811,Mechanical / black mass,794.2003652082767
+B. Equal supply (10 kt/y accessible),NCA,Mechanical / black mass,930.0215746618642
+B. Equal supply (10 kt/y accessible),LFP,Mechanical / black mass,215.71258725798384
+B. Equal supply (10 kt/y accessible),LMO,Mechanical / black mass,-10.476734273269813
+C. Co at USGS 2025 avg ($46.3/kg),LCO,Mechanical / black mass,2502.98671506099
+C. Co at USGS 2025 avg ($46.3/kg),NMC111,Mechanical / black mass,-344.70280504178936
+C. Co at USGS 2025 avg ($46.3/kg),NMC622,Mechanical / black mass,880.5171364912867
+C. Co at USGS 2025 avg ($46.3/kg),NMC811,Mechanical / black mass,840.847689243994
+C. Co at USGS 2025 avg ($46.3/kg),NCA,Mechanical / black mass,551.6534229091903
+C. Co at USGS 2025 avg ($46.3/kg),LFP,Mechanical / black mass,215.71258725798384
+C. Co at USGS 2025 avg ($46.3/kg),LMO,Mechanical / black mass,-2853.258946936726
+D. Equal supply + Co $46.3/kg,LCO,Hydro,3862.4304423569174
+D. Equal supply + Co $46.3/kg,NMC111,Mechanical / black mass,993.4935540949305
+D. Equal supply + Co $46.3/kg,NMC622,Mechanical / black mass,1135.4116810887567
+D. Equal supply + Co $46.3/kg,NMC811,Mechanical / black mass,984.6343554271821
+D. Equal supply + Co $46.3/kg,NCA,Mechanical / black mass,1219.2343730454227
+D. Equal supply + Co $46.3/kg,LFP,Mechanical / black mass,215.71258725798384
+D. Equal supply + Co $46.3/kg,LMO,Mechanical / black mass,-10.476734273269813
+"E. Equal supply, feed free",LCO,Hydro,3788.92663244387
+"E. Equal supply, feed free",NMC111,Mechanical / black mass,1675.391310731579
+"E. Equal supply, feed free",NMC622,Mechanical / black mass,1753.162519824726
+"E. Equal supply, feed free",NMC811,Mechanical / black mass,1744.200365208277
+"E. Equal supply, feed free",NCA,Mechanical / black mass,1930.0215746618644
+"E. Equal supply, feed free",LFP,Mechanical / black mass,65.71258725798384
+"E. Equal supply, feed free",LMO,Mechanical / black mass,-110.47673427326981

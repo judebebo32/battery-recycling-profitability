@@ -1,0 +1,32 @@
+chemistry,route,0
+LCO,Hydro,12.540687438906632
+LCO,Pyro + refining,77.15618266391162
+LCO,Direct regeneration,
+LCO,Mechanical / black mass,
+NMC111,Hydro,47.65323162006037
+NMC111,Pyro + refining,223.54325629674074
+NMC111,Direct regeneration,
+NMC111,Mechanical / black mass,
+NMC622,Hydro,12.916957953204053
+NMC622,Pyro + refining,70.91847007747694
+NMC622,Direct regeneration,
+NMC622,Mechanical / black mass,
+NMC811,Hydro,9.653221091071881
+NMC811,Pyro + refining,56.23132593611975
+NMC811,Direct regeneration,
+NMC811,Mechanical / black mass,
+NCA,Hydro,21.574247071780185
+NCA,Pyro + refining,110.53435877473795
+NCA,Direct regeneration,
+NCA,Mechanical / black mass,
+LFP,Hydro,25.09894884878334
+LFP,Pyro + refining,134.28931725060366
+LFP,Direct regeneration,
+LFP,Mechanical / black mass,
+LMO,Hydro,182.0458014460994
+LMO,Pyro + refining,828.2323844547345
+LMO,Direct regeneration,
+LMO,Mechanical / black mass,
+Lead-acid,Lead smelting,
+NiMH,NiMH hydro,
+Alkaline,Alkaline hydro,

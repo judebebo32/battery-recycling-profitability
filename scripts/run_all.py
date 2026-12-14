@@ -1,0 +1,34 @@
+"""Regenerate every table, figure and flowsheet.   python scripts/run_all.py [path/to/workbook.xlsx]"""
+import sys, itertools
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+import pandas as pd
+from brp import model as m, analysis as an, figures as fg, flowsheets as fs
+
+xlsx = sys.argv[1] if len(sys.argv) > 1 else None
+if xlsx:
+    inp = m.load_inputs(xlsx); m.save_inputs(inp, ROOT / "data")
+inp = m.read_inputs(ROOT / "data")
+res = m.run(inp)
+T = ROOT / "results"; F = ROOT / "figures"; T.mkdir(exist_ok=True)
+for k, v in res.items():
+    v.to_csv(T / f"{k}.csv")
+sens = m.sensitivity(inp, res); sens.to_csv(T / "sensitivity.csv")
+scale = m.scale_table(inp, res); scale.to_csv(T / "scale.csv")
+be = m.breakeven_li2co3(inp, res); be.to_csv(T / "breakeven_li2co3.csv")
+tab = an.scenario_table(inp); tab.to_csv(T / "audit_scenarios.csv")
+an.best_route(tab).to_csv(T / "audit_best_route.csv", index=False)
+pg = an.price_grid(inp)
+an.mass_balance_consistency(res).to_csv(T / "mass_closure.csv")
+
+fg.fig_margin_heatmap(res, F); fg.fig_annual_net(res, F); fg.fig_cost_stack(res, F)
+fg.fig_equal_supply(tab, F); fg.fig_breakeven_feed(tab, F); fg.fig_sensitivity(sens, F)
+fg.fig_scale(scale, F); fg.fig_mcda(res, F); fg.fig_price_grid(pg, F); fg.fig_mass_closure(res, F)
+
+fs.render(fs.methodology_dot(), F / "fig01_methodology_flowsheet")
+FS = F / "flowsheets"
+for ch, rt in res["economics"].index:
+    name = f"flow_{ch}_{rt}".replace(" ", "_").replace("/", "").replace("+", "plus")
+    fs.render(fs.dot_for_case(ch, rt, inp, res), FS / name)
+print("done")

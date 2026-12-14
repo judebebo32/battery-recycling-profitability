@@ -1,0 +1,35 @@
+digraph G {
+  rankdir=TB; fontname="Helvetica"; nodesep=0.3; ranksep=0.45;
+  node [fontname="Helvetica", fontsize=10]; edge [fontname="Helvetica", fontsize=9];
+  labelloc=t; label="Mass-balance flowsheet - NMC111 via Direct regeneration  (basis: 1,000 kg feed)"; fontsize=14;
+  feed [label="Spent NMC111\n1,000 kg\n(feed cost +1,300 USD/t;\n2,200 t/y)", shape=box, style="rounded,filled", fillcolor="#fff3cd"];
+  pre [label="Pre-treatment\ndischarge, dismantle, shred, sort\n(pretreat cost 520 USD/t)", shape=box, style="rounded,filled", fillcolor="#dbe9f6"];
+  feed -> pre;
+  comp [label="Feed composition (kg/t, workbook)\nCathode 280\nGraphite 170\nCu 100\nAl 120\nSteel 80\nElectrolyte/binder/other 250", shape=note, style="rounded,filled", fillcolor="#eeeeee"];
+  feed -> comp [style=dotted, arrowhead=none];
+  p_Cu [label="Cu foil/wire\n95.0 kg", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  pre -> p_Cu;
+  p_Al [label="Al\n108.0 kg", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  pre -> p_Al;
+  p_Steel [label="Steel casing\n72.0 kg", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  pre -> p_Steel;
+  u0 [label="Cathode / anode separation\n(delamination, flotation)\n[reagents 343, energy 170\nwaste 140, labour 230 USD/t]", shape=box, style="rounded,filled", fillcolor="#dbe9f6"];
+  bm0 [label="Black mass (model-implied)\ncathode + graphite\n450.0 kg before yields", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  pre -> bm0;
+  bm0 -> u0;
+  u1 [label="Impurity purge\n(wash, magnetic)", shape=box, style="rounded,filled", fillcolor="#dbe9f6"];
+  u0 -> u1;
+  u2 [label="Relithiation\n(+ Li2CO3 makeup)", shape=box, style="rounded,filled", fillcolor="#dbe9f6"];
+  u1 -> u2;
+  u3 [label="Re-annealing / re-sintering\n-> recycled CAM", shape=box, style="rounded,filled", fillcolor="#dbe9f6"];
+  u2 -> u3;
+  o_CAM [label="Recycled CAM\n238.0 kg", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  u3 -> o_CAM;
+  o_Graphite [label="Graphite\n136.0 kg", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  u3 -> o_Graphite;
+  loss [label="Unrecovered / losses / wastes\n351.0 kg\n(waste cost 140 USD/t)", shape=box, style="rounded,filled", fillcolor="#f8d7da"];
+  pre -> loss [label="rejects"];
+  u3 -> loss [label="slag, residue,\nwastewater"];
+  econ [label="Revenue 3,286 USD/t\nTotal cost 6,866 USD/t\nMargin -3,580 USD/t", shape=box, style="rounded,filled", fillcolor="#fff3cd"];
+  { rank=sink; econ; }
+}

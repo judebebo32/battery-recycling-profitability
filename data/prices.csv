@@ -1,0 +1,21 @@
+product,benchmark,realization
+Li2CO3,9.0,0.9
+Ni contained,15.0,0.92
+Co contained,30.0,0.92
+Mn contained,1.5,0.75
+FePO4,1.5,0.75
+Graphite,0.65,0.65
+Cu,10.582188584874123,0.85
+Al,3.9683207193277963,0.45
+Steel,0.25,0.85
+Pb,2.34,0.95
+Zn contained,2.7,0.75
+REE contained,12.0,0.5
+Plastic,0.55,0.7
+LCO CAM,22.0,0.75
+NMC111 CAM,14.0,0.65
+NMC622 CAM,13.0,0.75
+NMC811 CAM,13.0,0.8
+NCA CAM,13.0,0.75
+LFP CAM,5.5,0.75
+LMO CAM,5.0,0.55

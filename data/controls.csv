@@ -1,0 +1,24 @@
+,value
+Nameplate capacity,10000.0
+Maximum utilization,0.85
+Discount rate,0.1
+Plant life,15.0
+Inbound freight rate,0.35
+Inbound packaging / handling,130.0
+Outbound logistics,90.0
+Black mass Li payable,0.35
+Black mass Ni payable,0.7
+Black mass Co payable,0.7
+Black mass Mn payable,0.0
+Black mass graphite payable,0.0
+Capital scale exponent,0.65
+Fixed OPEX scale exponent,0.65
+Reference capacity,10000.0
+Availability weight,0.2
+Material recovery & value weight,0.2
+Processing cost weight,0.2
+Raw material purchase weight,0.15
+Transportation & logistics weight,0.1
+Downstream market weight,0.15
+Li to Li2CO3 conversion,5.323487031700288
+Direct CAM Li makeup,0.005

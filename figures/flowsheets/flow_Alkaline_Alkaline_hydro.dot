@@ -1,0 +1,27 @@
+digraph G {
+  rankdir=TB; fontname="Helvetica"; nodesep=0.3; ranksep=0.45;
+  node [fontname="Helvetica", fontsize=10]; edge [fontname="Helvetica", fontsize=9];
+  labelloc=t; label="Mass-balance flowsheet - Alkaline via Alkaline hydro  (basis: 1,000 kg feed)"; fontsize=14;
+  feed [label="Spent Alkaline\n1,000 kg\n(feed cost -350 USD/t;\n4,500 t/y)", shape=box, style="rounded,filled", fillcolor="#fff3cd"];
+  pre [label="Pre-treatment\ndischarge, dismantle, shred, sort\n(pretreat cost 250 USD/t)", shape=box, style="rounded,filled", fillcolor="#dbe9f6"];
+  feed -> pre;
+  comp [label="Feed composition (kg/t, workbook)\nSteel 200\nZn 150\nElectrolyte/binder/other 650", shape=note, style="rounded,filled", fillcolor="#eeeeee"];
+  feed -> comp [style=dotted, arrowhead=none];
+  p_Steel [label="Steel casing\n180.0 kg", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  pre -> p_Steel;
+  u0 [label="Shredding + steel removal\n[reagents 350, energy 100\nwaste 180, labour 120 USD/t]", shape=box, style="rounded,filled", fillcolor="#dbe9f6"];
+  pre -> u0;
+  u1 [label="Acid / reductive leaching\nof Zn-Mn paste", shape=box, style="rounded,filled", fillcolor="#dbe9f6"];
+  u0 -> u1;
+  u2 [label="Zn / Mn recovery", shape=box, style="rounded,filled", fillcolor="#dbe9f6"];
+  u1 -> u2;
+  o_Mn [label="Mn\n154.0 kg", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  u2 -> o_Mn;
+  o_Zn [label="Zn\n127.5 kg", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  u2 -> o_Zn;
+  loss [label="Unrecovered / losses / wastes\n538.5 kg\n(waste cost 180 USD/t)", shape=box, style="rounded,filled", fillcolor="#f8d7da"];
+  pre -> loss [label="rejects"];
+  u2 -> loss [label="slag, residue,\nwastewater"];
+  econ [label="Revenue 470 USD/t\nTotal cost 2,073 USD/t\nMargin -1,603 USD/t", shape=box, style="rounded,filled", fillcolor="#fff3cd"];
+  { rank=sink; econ; }
+}

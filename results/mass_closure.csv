@@ -1,0 +1,32 @@
+chemistry,route,Recovered (input-derived),Unrecovered,route_class
+LCO,Hydro,574.7582940809841,425.2417059190159,elemental / product mass
+LCO,Pyro + refining,403.03090905375444,596.9690909462456,elemental / product mass
+LCO,Direct regeneration,666.0,334.0,elemental / product mass
+LCO,Mechanical / black mass,723.0,277.0,black-mass (compound mass)
+NMC111,Hydro,556.9380498863079,443.0619501136921,elemental / product mass
+NMC111,Pyro + refining,348.13329969797286,651.8667003020271,elemental / product mass
+NMC111,Direct regeneration,649.0,351.0,elemental / product mass
+NMC111,Mechanical / black mass,702.5,297.5,black-mass (compound mass)
+NMC622,Hydro,565.725988362496,434.27401163750403,elemental / product mass
+NMC622,Pyro + refining,370.7177265599208,629.2822734400793,elemental / product mass
+NMC622,Direct regeneration,657.5,342.5,elemental / product mass
+NMC622,Mechanical / black mass,712.0,288.0,black-mass (compound mass)
+NMC811,Hydro,574.2079991159494,425.7920008840506,elemental / product mass
+NMC811,Pyro + refining,384.29595289860663,615.7040471013934,elemental / product mass
+NMC811,Direct regeneration,665.5,334.5,elemental / product mass
+NMC811,Mechanical / black mass,721.5,278.5,black-mass (compound mass)
+NCA,Hydro,570.834555733703,429.16544426629696,elemental / product mass
+NCA,Pyro + refining,392.21912840615954,607.7808715938404,elemental / product mass
+NCA,Direct regeneration,665.5,334.5,elemental / product mass
+NCA,Mechanical / black mass,721.5,278.5,black-mass (compound mass)
+LFP,Hydro,610.0794586542424,389.92054134575756,elemental / product mass
+LFP,Pyro + refining,265.17945865424235,734.8205413457576,elemental / product mass
+LFP,Direct regeneration,687.0,313.0,elemental / product mass
+LFP,Mechanical / black mass,739.0,261.0,black-mass (compound mass)
+LMO,Hydro,549.3004225383271,450.6995774616729,elemental / product mass
+LMO,Pyro + refining,264.5093666349578,735.4906333650422,elemental / product mass
+LMO,Direct regeneration,658.5,341.5,elemental / product mass
+LMO,Mechanical / black mass,712.0,288.0,black-mass (compound mass)
+Lead-acid,Lead smelting,650.0,350.0,elemental / product mass
+NiMH,NiMH hydro,527.0,473.0,elemental / product mass
+Alkaline,Alkaline hydro,461.5,538.5,elemental / product mass

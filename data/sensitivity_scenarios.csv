@@ -1,0 +1,11 @@
+scenario,commodity_x,cam_x,feed_delta,logistics_x,process_x,supply_x,meaning
+Base,1.0,1.0,0,1.0,1.0,1.0,As modelled
+Low commodity prices,0.7,1.0,0,1.0,1.0,1.0,30% drop in non-CAM sales
+High commodity prices,1.3,1.0,0,1.0,1.0,1.0,30% increase in non-CAM sales
+CAM qualification discount,1.0,0.5,0,1.0,1.0,1.0,Direct CAM realizes only half baseline sales value
+Feedstock bidding pressure,1.0,1.0,500,1.0,1.0,1.0,Pay $500/t more (or gate fee shrinks)
+Logistics shock,1.0,1.0,0,2.0,1.0,1.0,"Double inbound, packaging and outbound costs"
+Process overrun,1.0,1.0,0,1.0,1.3,1.0,30% increase in variable process costs
+Feed shortage,1.0,1.0,0,1.0,1.0,0.5,Half the accessible annual supply
+Combined downside,0.7,0.6,300,1.5,1.2,0.7,"Commodity and CAM price drop, higher cost, supply shortage"
+Improved collection / process,1.0,1.0,-100,0.75,0.8,1.5,"Better access, lower acquisition/logistics/process cost"

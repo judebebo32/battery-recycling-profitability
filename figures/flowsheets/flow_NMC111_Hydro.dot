@@ -1,0 +1,43 @@
+digraph G {
+  rankdir=TB; fontname="Helvetica"; nodesep=0.3; ranksep=0.45;
+  node [fontname="Helvetica", fontsize=10]; edge [fontname="Helvetica", fontsize=9];
+  labelloc=t; label="Mass-balance flowsheet - NMC111 via Hydro  (basis: 1,000 kg feed)"; fontsize=14;
+  feed [label="Spent NMC111\n1,000 kg\n(feed cost +1,300 USD/t;\n2,200 t/y)", shape=box, style="rounded,filled", fillcolor="#fff3cd"];
+  pre [label="Pre-treatment\ndischarge, dismantle, shred, sort\n(pretreat cost 420 USD/t)", shape=box, style="rounded,filled", fillcolor="#dbe9f6"];
+  feed -> pre;
+  comp [label="Feed composition (kg/t, workbook)\nCathode 280\nGraphite 170\nCu 100\nAl 120\nSteel 80\nElectrolyte/binder/other 250", shape=note, style="rounded,filled", fillcolor="#eeeeee"];
+  feed -> comp [style=dotted, arrowhead=none];
+  p_Cu [label="Cu foil/wire\n95.0 kg", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  pre -> p_Cu;
+  p_Al [label="Al\n108.0 kg", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  pre -> p_Al;
+  p_Steel [label="Steel casing\n72.0 kg", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  pre -> p_Steel;
+  u0 [label="Leaching\n(H2SO4 + reductant)\n[reagents 650, energy 150\nwaste 180, labour 150 USD/t]", shape=box, style="rounded,filled", fillcolor="#dbe9f6"];
+  bm0 [label="Black mass (model-implied)\ncathode + graphite\n450.0 kg before yields", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  pre -> bm0;
+  bm0 -> u0;
+  u1 [label="Solid-liquid separation\n(graphite residue)", shape=box, style="rounded,filled", fillcolor="#dbe9f6"];
+  u0 -> u1;
+  u2 [label="Impurity removal\n(Fe, Al, Cu)", shape=box, style="rounded,filled", fillcolor="#dbe9f6"];
+  u1 -> u2;
+  u3 [label="Co / Ni / Mn recovery\n(solvent extraction / precipitation)", shape=box, style="rounded,filled", fillcolor="#dbe9f6"];
+  u2 -> u3;
+  u4 [label="Li2CO3 precipitation", shape=box, style="rounded,filled", fillcolor="#dbe9f6"];
+  u3 -> u4;
+  o_Li2CO3 [label="Li2CO3\n96.5 kg", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  u4 -> o_Li2CO3;
+  o_Ni [label="Ni\n54.0 kg", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  u4 -> o_Ni;
+  o_Co [label="Co\n54.2 kg", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  u4 -> o_Co;
+  o_Mn [label="Mn\n45.2 kg", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  u4 -> o_Mn;
+  o_Graphite [label="Graphite\n110.5 kg", shape=box, style="rounded,filled", fillcolor="#dff0d8"];
+  u4 -> o_Graphite;
+  loss [label="Unrecovered / losses / wastes\n443.1 kg\n(waste cost 180 USD/t)", shape=box, style="rounded,filled", fillcolor="#f8d7da"];
+  pre -> loss [label="rejects"];
+  u4 -> loss [label="slag, residue,\nwastewater"];
+  econ [label="Revenue 4,182 USD/t\nTotal cost 7,539 USD/t\nMargin -3,358 USD/t", shape=box, style="rounded,filled", fillcolor="#fff3cd"];
+  { rank=sink; econ; }
+}
