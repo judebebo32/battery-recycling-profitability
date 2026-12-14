@@ -9,7 +9,7 @@ Python port, audit and extensions of `Battery_Recycling_Profitability_Analysis.x
 - `data/*.csv` – inputs extracted from the workbook; `results/*.csv` – outputs
 - `scripts/verify_against_workbook.py` – checks the port against the workbook's cached values
 - `scripts/run_all.py` – regenerates everything (`python scripts/run_all.py [workbook.xlsx]`)
-- `figures/` (11 figures, `fig01` is the methodology flowsheet) and `figures/flowsheets/` (31 flowsheets; needs Graphviz `dot`)
+- `figures/` (11 figures, `fig01` is the methodology flowsheet) and `figures/flowsheets/` (31 colour-coded flowsheets)
 - `manuscript/manuscript.md` (+ `.docx`), `AUDIT.md`
 
 ## Run

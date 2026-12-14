@@ -26,9 +26,11 @@ fg.fig_margin_heatmap(res, F); fg.fig_annual_net(res, F); fg.fig_cost_stack(res,
 fg.fig_equal_supply(tab, F); fg.fig_breakeven_feed(tab, F); fg.fig_sensitivity(sens, F)
 fg.fig_scale(scale, F); fg.fig_mcda(res, F); fg.fig_price_grid(pg, F); fg.fig_mass_closure(res, F)
 
-fs.render(fs.methodology_dot(), F / "fig01_methodology_flowsheet")
-FS = F / "flowsheets"
+fs.draw_methodology(F / "fig01_methodology_flowsheet.png")
+FS = F / "flowsheets"; FS.mkdir(parents=True, exist_ok=True)
+for old in list(FS.glob("*.dot")) + list(F.glob("*.dot")):
+    old.unlink()
 for ch, rt in res["economics"].index:
     name = f"flow_{ch}_{rt}".replace(" ", "_").replace("/", "").replace("+", "plus")
-    fs.render(fs.dot_for_case(ch, rt, inp, res), FS / name)
+    fs.draw_case(ch, rt, inp, res, FS / f"{name}.png")
 print("done")

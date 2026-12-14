@@ -1,161 +1,159 @@
-"""Graphviz mass-balance flowsheets (kg per tonne of feed) generated from model output."""
+"""Colour-coded process flow diagrams (matplotlib).
+
+Colour convention follows the stage colouring used in recycling-route reviews
+(pre-treatment = grey, direct physical = green, pyrometallurgy = orange,
+hydrometallurgy = blue); arrow width is proportional to stream mass.
+"""
 from __future__ import annotations
-import subprocess, shutil
 from pathlib import Path
-import pandas as pd
+import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Rectangle
 from . import model as m
 
-BLUE, GREEN, GREY, RED, AMBER = "#dbe9f6", "#dff0d8", "#eeeeee", "#f8d7da", "#fff3cd"
+C = dict(feed="#f3d9a4", pre="#cfd4da", phys="#bfe3c0", pyro="#f6c28b", hydro="#a9cdee",
+         prod="#fff2a8", waste="#f1a7a7", band_pre="#f2f4f6", band_met="#fbf6ee", band_prod="#fffdf0", text="#1b2733")
+ROUTE_COLOR = {"Hydro": "hydro", "Pyro + refining": "pyro", "Direct regeneration": "phys",
+               "Mechanical / black mass": "phys", "Lead smelting": "pyro", "NiMH hydro": "hydro",
+               "Alkaline hydro": "hydro"}
+UNITS = {
+    "Hydro": ["Leaching\n(H2SO4 + reductant)", "Solid-liquid\nseparation", "Impurity removal\n(Fe, Al, Cu)",
+              "Co / Ni / Mn recovery\n(SX / precipitation)", "Li2CO3\nprecipitation"],
+    "Pyro + refining": ["Smelting\n(1,400-1,500 C)", "Alloy / slag\nseparation", "Hydrometallurgical\nalloy refining", "Li recovery\nfrom slag / dust"],
+    "Direct regeneration": ["Cathode / anode\nseparation", "Impurity purge\n(wash, magnetic)", "Relithiation\n(+ Li2CO3 makeup)", "Re-annealing"],
+    "Mechanical / black mass": [],
+    "Lead smelting": ["Battery breaking,\npaste desulfurisation", "Furnace smelting", "Refining / alloying"],
+    "NiMH hydro": ["Acid leaching", "Impurity removal", "Ni / Co / REE recovery"],
+    "Alkaline hydro": ["Steel removal", "Acid / reductive\nleaching (Zn-Mn)", "Zn / Mn recovery"],
+}
+PRODUCTS = [("Li2CO3", "Li2CO3"), ("Ni", "Nickel"), ("Co", "Cobalt"), ("Mn", "Manganese"), ("FePO4", "FePO4"),
+            ("CAM", "Recycled cathode"), ("Graphite", "Graphite"), ("Pb", "Lead"), ("Zn", "Zinc"), ("REE", "Rare earths")]
+COPRODUCTS = [("Cu", "Copper"), ("Al", "Aluminium"), ("Steel", "Steel"), ("Plastic", "Plastics")]
 
 
-def _kg(x, nd=1):
-    return f"{x:,.{nd}f}"
+def _box(ax, x, y, w, h, text, color, bold=None, fs=8.5, ec="#44505c", lw=1.2):
+    ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h, boxstyle="round,pad=0.02,rounding_size=0.12",
+                                fc=C[color] if color in C else color, ec=ec, lw=lw, zorder=3))
+    if bold:
+        ax.text(x, y + h * 0.22, bold, ha="center", va="center", fontsize=fs, fontweight="bold", color=C["text"], zorder=4)
+        ax.text(x, y - h * 0.12, text, ha="center", va="center", fontsize=fs - 1, color=C["text"], zorder=4, linespacing=1.1)
+    else:
+        ax.text(x, y, text, ha="center", va="center", fontsize=fs, color=C["text"], zorder=4, linespacing=1.1)
 
 
-def _node(name, label, fill, shape="box"):
-    label = label.replace('"', "'").replace("\n", "\\n")
-    return f'  {name} [label="{label}", shape={shape}, style="rounded,filled", fillcolor="{fill}"];\n'
+def _arrow(ax, p0, p1, kg=None, label=None, color="#3b4a59", dashed=False, rad=0.0, lab_off=(0, 0.18), lw=None):
+    lw = lw if lw is not None else (1.0 + 7.0 * np.sqrt(max(kg or 0, 0) / 1000.0))
+    ax.add_patch(FancyArrowPatch(p0, p1, arrowstyle="-|>", mutation_scale=8 + lw * 1.2, lw=lw, color=color,
+                                 alpha=0.85, linestyle="--" if dashed else "-", zorder=2,
+                                 connectionstyle=f"arc3,rad={rad}", shrinkA=0, shrinkB=0))
+    if label:
+        mx, my = (p0[0] + p1[0]) / 2 + lab_off[0], (p0[1] + p1[1]) / 2 + lab_off[1]
+        ax.text(mx, my, label, ha="center", va="center", fontsize=7.5, color=C["text"], zorder=5,
+                bbox=dict(fc="white", ec="none", alpha=0.85, pad=0.8))
 
 
-def _edge(a, b, label=""):
-    lab = f' [label="{label.replace(chr(10), chr(92)+"n")}"]' if label else ""
-    return f"  {a} -> {b}{lab};\n"
-
-
-def _units(chem, route):
-    """Qualitative unit operations per route (from the literature cited in the manuscript)."""
-    return {
-        "Hydro": ["Leaching\n(H2SO4 + reductant)", "Solid-liquid separation\n(graphite residue)",
-                  "Impurity removal\n(Fe, Al, Cu)", "Co / Ni / Mn recovery\n(solvent extraction / precipitation)",
-                  "Li2CO3 precipitation"],
-        "Pyro + refining": ["Smelting\n(~1,400-1,500 C, reductant)", "Alloy (Ni-Co-Cu) +\nslag (Li, Al, Mn)",
-                            "Hydrometallurgical alloy refining", "Li recovery from slag / dust\n(optional)"],
-        "Direct regeneration": ["Cathode / anode separation\n(delamination, flotation)", "Impurity purge\n(wash, magnetic)",
-                                "Relithiation\n(+ Li2CO3 makeup)", "Re-annealing / re-sintering\nto recycled CAM"],
-        "Mechanical / black mass": ["Black mass sold as intermediate\n(payables: Li, Ni, Co; Mn and graphite = 0)"],
-        "Lead smelting": ["Battery breaking +\npaste desulfurisation", "Reverberatory / rotary\nfurnace smelting", "Refining / alloying"],
-        "NiMH hydro": ["Dismantling + shredding", "Acid leaching", "Ni / Co / REE recovery\n(precipitation, SX)"],
-        "Alkaline hydro": ["Shredding + steel removal", "Acid / reductive leaching\nof Zn-Mn paste", "Zn / Mn recovery"],
-    }[route]
-
-
-def dot_for_case(chem: str, route: str, inp: m.Inputs, res: dict) -> str:
-    """Process-flow-diagram style: sharp unit boxes with IDs, numbered streams, stream table."""
+def draw_case(chem: str, route: str, inp: m.Inputs, res: dict, out_png: Path, dpi=220):
     mb = res["mass_balance"].loc[(chem, route)]
     eco = res["economics"].loc[(chem, route)]
     f, r = inp.feed.loc[chem], inp.routes.loc[route]
     lib = chem in m.LIB
-    streams = []          # (no, description, kg/t or text)
-
-    def S(desc, val):
-        streams.append((len(streams) + 1, desc, val))
-        return len(streams)
-
-    g = ['digraph PFD {\n  rankdir=TB; splines=ortho; nodesep=0.5; ranksep=0.45; newrank=true;\n'
-         '  node [fontname="Helvetica", fontsize=10]; edge [fontname="Helvetica", fontsize=9, arrowsize=0.7];\n'
-         f'  labelloc=t; fontsize=13; label="Process flow diagram and mass balance: {chem} / {route}   (basis 1,000 kg feed)";\n']
-    unit = lambda n, ttl, body="": g.append(
-        f'  {n} [shape=box, style=filled, fillcolor="white", penwidth=1.6, label=<<B>{n.replace("U","U-")}</B><BR/>{ttl}{("<BR/><FONT POINT-SIZE=\'8\'>" + body + "</FONT>") if body else ""}>];\n')
-
-    def stream(a_, b_, desc, val, style=""):
-        k = S(desc, val)
-        sid = f"s{k}"
-        g.append(f'  {sid} [shape=circle, width=0.28, fixedsize=true, fontsize=9, label="{k}", style=filled, fillcolor="#f2f2f2"];\n')
-        g.append(f'  {a_} -> {sid} [arrowhead=none{style}];\n  {sid} -> {b_} [{style.lstrip(",")}];\n')
-        return k
-
-    def terminal(n, text, shape="plaintext"):
-        g.append(f'  {n} [shape={shape}, label="{text}", fontname="Helvetica-Bold"];\n')
-
-    terminal("IN", "Spent\\n" + chem)
-    unit("U101", "Discharge &amp; dismantling")
-    unit("U102", "Shredding, screening,<BR/>magnetic / eddy separation",
-         f"pretreatment {r.pretreat:,.0f} USD/t")
-    stream("IN", "U101", f"Spent {chem} received", 1000.0)
-    stream("U101", "U102", "Discharged / dismantled cells", 1000.0)
-    # pretreatment products
-    for key, lab in [("Cu", "Copper"), ("Al", "Aluminium"), ("Steel", "Steel"), ("Plastic", "Plastics")]:
-        v = mb[key]
-        if v > 0:
-            terminal(f"P_{key}", lab, "box")
-            stream("U102", f"P_{key}", f"{lab} fraction", v)
-    last = "U102"
+    col = ROUTE_COLOR[route]
+    units = UNITS[route]
+    n = len(units)
+    xs_u = [9.2 + 2.95 * i for i in range(n)]
+    x_prod = (xs_u[-1] + 3.8) if n else 9.2
+    prods = [(lab, mb[k]) for k, lab in PRODUCTS if mb[k] > 0]
     if route == "Mechanical / black mass":
-        bm = mb["Black mass"]
-        terminal("P_BM", "Black mass\\n(sold, payables)", "box")
-        stream("U102", "P_BM", "Black mass (cathode + graphite, after yields)", bm)
+        prods = [("Black mass\n(sold on payables)", mb["Black mass"])]
+    co = [(lab, mb[k]) for k, lab in COPRODUCTS if mb[k] > 0]
+    ymax = max(len(prods), 3) * 0.55 + 1.2
+    W = x_prod + 2.2
+    fig, ax = plt.subplots(figsize=(W * 0.62, 7.0))
+    ax.set_xlim(-0.2, W); ax.set_ylim(-4.2, 4.2); ax.axis("off")
+    # stage bands
+    ax.add_patch(Rectangle((2.2, -4.0), 6.0 - 0.2, 7.6, fc=C["band_pre"], ec="none", zorder=0))
+    ax.add_patch(Rectangle((7.9, -4.0), x_prod - 1.5 - 7.9, 7.6, fc=C["band_met"], ec="none", zorder=0))
+    ax.add_patch(Rectangle((x_prod - 1.5, -4.0), W - (x_prod - 1.5), 7.6, fc=C["band_prod"], ec="none", zorder=0))
+    for xc, t in [(1.0, "FEED"), (5.1, "PRE-TREATMENT"), ((7.9 + x_prod - 1.5) / 2, {"Hydro": "HYDROMETALLURGY", "Pyro + refining": "PYROMETALLURGY + REFINING",
+                  "Direct regeneration": "DIRECT REGENERATION", "Mechanical / black mass": "", "Lead smelting": "PYROMETALLURGY (SMELTING)",
+                  "NiMH hydro": "HYDROMETALLURGY", "Alkaline hydro": "HYDROMETALLURGY"}[route]),
+                  (x_prod + 0.3, "PRODUCTS")]:
+        ax.text(xc, 3.75, t, ha="center", va="center", fontsize=9, fontweight="bold", color="#5b6773")
+    ax.set_title(f"{chem} via {route}: mass-balance flowsheet (basis 1,000 kg feed; arrow width ~ mass)\n"
+                 f"revenue {eco.revenue:,.0f} | total cost {eco.total_cost:,.0f} | margin {eco.margin:+,.0f} USD/t",
+                 fontsize=10, loc="left")
+    # feed + pretreatment
+    _box(ax, 1.0, 0, 1.7, 1.3, f"1,000 kg\nfeed cost {eco.feed:+,.0f} USD/t", "feed", bold=f"Spent {chem}")
+    _box(ax, 3.2, 0, 1.8, 1.0, "", "pre", bold="Discharge &\ndismantling", fs=8)
+    _box(ax, 5.6, 0, 2.2, 1.35, f"pretreatment\n{r.pretreat:,.0f} USD/t", "pre", bold="Shred, screen,\nmagnetic separation", fs=8)
+    _arrow(ax, (1.85, 0), (2.3, 0), 1000); _arrow(ax, (4.1, 0), (4.5, 0), 1000)
+    # co-products above
+    for i, (lab, kg) in enumerate(co):
+        cx = 5.6 + (i - (len(co) - 1) / 2) * 1.35
+        _box(ax, cx, 2.35, 1.2, 0.8, f"{kg:,.0f} kg", "prod", bold=lab, fs=8)
+        _arrow(ax, (5.6 + (cx - 5.6) * 0.35, 0.68), (cx, 1.95), kg, None)
+    # main process
+    last_x = 6.7
+    if route == "Mechanical / black mass":
+        _box(ax, x_prod, 0, 2.3, 1.1, f"{mb['Black mass']:,.0f} kg", "prod", bold="Black mass\n(sold on payables)", fs=8)
+        _arrow(ax, (6.75, 0), (x_prod - 1.15, 0), mb["Black mass"], f"{mb['Black mass']:,.0f} kg")
+        last_x = 6.75
     else:
-        if lib:
-            bmk = 1000 * (f.cathode + f.graphite)
-            first = None
-        units = _units(chem, route)
-        ids = []
-        for i, u in enumerate(units):
-            n = f"U2{i+1:02d}"
-            body = (f"reagents {eco.reagents:,.0f}, energy {eco.energy:,.0f}, labour {eco.labor:,.0f} USD/t" if i == 0 else "")
-            unit(n, u.replace("\n", "<BR/>"), body)
-            ids.append(n)
-        if lib:
-            stream("U102", ids[0], "Black mass feed (cathode + graphite, before yields)", bmk)
-        else:
-            stream("U102", ids[0], "Pretreated material to main process", max(1000 - sum(mb[k] for k in ["Cu","Al","Steel","Plastic"]), 0))
-        g.append(f'  R_in [shape=plaintext, label="Reagents / energy"];\n')
-        stream("R_in", ids[0], "Process chemicals and energy (cost only, not modelled in kg)", f"{eco.reagents+eco.energy:,.0f} USD/t")
-        for a_, b_ in zip(ids, ids[1:]):
-            stream(a_, b_, "Intermediate (internal stream, not separately modelled)", "n/m")
-        last = ids[-1]
-        for key, lab in [("Li2CO3", "Li2CO3"), ("Ni", "Nickel product"), ("Co", "Cobalt product"), ("Mn", "Manganese product"),
-                         ("FePO4", "FePO4"), ("CAM", "Recycled cathode (CAM)"), ("Graphite", "Graphite"),
-                         ("Pb", "Lead"), ("Zn", "Zinc"), ("REE", "Rare earths")]:
-            v = mb[key]
-            if v > 0:
-                terminal(f"P_{key}", lab, "box")
-                stream(last, f"P_{key}", lab, v)
-    terminal("W", "Wastes / losses", "box")
-    stream("U102", "W", "Rejects (separation losses, electrolyte, binder)", "-", ",style=dashed")
+        bm = 1000 * (f.cathode + f.graphite) if lib else max(1000 - sum(mb[k] for k, _ in COPRODUCTS), 0)
+        lab0 = f"black mass\n{bm:,.0f} kg" if lib else f"pretreated feed\n{bm:,.0f} kg"
+        _arrow(ax, (6.7, 0), (xs_u[0] - 1.2, 0), bm, lab0, lab_off=(0, 0.6))
+        for i, (x, u) in enumerate(zip(xs_u, units)):
+            _box(ax, x, 0, 1.95, 1.15, "", col, bold=u, fs=8) if False else _box(ax, x, 0, 2.4, 1.15, u, col, fs=8)
+            if i:
+                _arrow(ax, (xs_u[i - 1] + 1.2, 0), (x - 1.2, 0), None, None, lw=2.0)
+        # reagent input
+        rx = xs_u[0]
+        _arrow(ax, (rx, -1.7), (rx, -0.6), None, None, lw=2.0, color="#7a5c2e")
+        ax.text(rx + 0.2, -1.3, f"reagents {eco.reagents:,.0f}, energy {eco.energy:,.0f} USD/t", ha="left", va="center", fontsize=7.5, color="#7a5c2e")
+        last_x = xs_u[-1] + 1.2
+        yy = np.linspace(-(len(prods) - 1) * 0.5, (len(prods) - 1) * 0.5, len(prods)) * 0.95
+        for (lab, kg), y in zip(prods, yy):
+            _box(ax, x_prod, y, 2.0, 0.72, f"{kg:,.1f} kg", "prod", bold=lab, fs=8)
+            _arrow(ax, (last_x, 0.0), (x_prod - 1.0, y), kg, None, rad=0.0)
+    # wastes
+    wx = (5.6 + max(last_x, 6.7)) / 2 + (0 if route != "Mechanical / black mass" else 1.0)
+    _box(ax, wx, -3.1, 5.2, 0.95, f"{mb['Unrecovered']:,.0f} kg unrecovered mass (electrolyte, binder, slag,\nresidue, effluent); waste handling {eco.waste:,.0f} USD/t", "waste", bold="Wastes and losses", fs=8)
+    _arrow(ax, (5.6, -0.7), (wx - 1.4, -2.65), None, None, dashed=True, color="#a33", lw=1.6)
     if route != "Mechanical / black mass":
-        stream(last, "W", "Residue, slag, effluent", "-", ",style=dashed")
-    # stream table
-    rows = "".join(f'<TR><TD>{k}</TD><TD ALIGN="LEFT">{d}</TD><TD ALIGN="RIGHT">{(f"{v:,.1f}" if isinstance(v,(int,float)) else v)}</TD></TR>'
-                   for k, d, v in streams)
-    rows += f'<TR><TD></TD><TD ALIGN="LEFT"><B>Total unrecovered / losses (model)</B></TD><TD ALIGN="RIGHT"><B>{mb["Unrecovered"]:,.1f}</B></TD></TR>'
-    rows += f'<TR><TD></TD><TD ALIGN="LEFT"><B>Revenue / total cost / margin, USD/t</B></TD><TD ALIGN="RIGHT"><B>{eco.revenue:,.0f} / {eco.total_cost:,.0f} / {eco.margin:+,.0f}</B></TD></TR>'
-    g.append('  TBL [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="1" CELLSPACING="0" CELLPADDING="3">'
-             '<TR><TD BGCOLOR="#e8e8e8"><B>No.</B></TD><TD BGCOLOR="#e8e8e8"><B>Stream</B></TD><TD BGCOLOR="#e8e8e8"><B>kg / t feed</B></TD></TR>'
-             + rows + '</TABLE>>];\n  { rank=same; TBL; U101; }\n')
-    g.append("}\n")
-    return "".join(g)
+        _arrow(ax, (xs_u[-1], -0.6), (wx + 1.4, -2.65), None, None, dashed=True, color="#a33", lw=1.6)
+    fig.savefig(out_png, dpi=dpi, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
 
 
-def render(dot: str, path_noext: Path, fmt="png", dpi=170):
-    path_noext.parent.mkdir(parents=True, exist_ok=True)
-    src = path_noext.with_suffix(".dot")
-    src.write_text(dot)
-    if shutil.which("dot"):
-        out = str(path_noext.with_suffix("." + fmt))
-        cmd = ["dot", f"-T{fmt}", f"-Gdpi={dpi}", str(src), "-o", out]
-        try:
-            subprocess.run(cmd, check=True, capture_output=True)
-        except subprocess.CalledProcessError:   # ortho router can fail on some graphs
-            src.write_text(dot.replace("splines=ortho", "splines=polyline"))
-            subprocess.run(cmd, check=True)
-
-
-def methodology_dot() -> str:
-    def b(n, t, fill=BLUE):
-        return _node(n, t, fill)
-    s = ['digraph M {\n  rankdir=TB; fontname="Helvetica"; nodesep=0.35; ranksep=0.45;\n'
-         '  node [fontname="Helvetica", fontsize=10]; edge [fontname="Helvetica", fontsize=9];\n'
-         '  labelloc=t; label="Methodology: sequential flowsheet of the screening model"; fontsize=14;\n']
-    s += [b("in", "1. Inputs (data/*.csv)\nfeedstock composition, accessible supply, distance, feed price\nroute yields + cost coefficients\nbenchmark prices x realisation\ncontrols (capacity, utilisation, discount rate...)", AMBER)]
-    s += [b("st", "2. Feedstock stoichiometry\ncathode formula unit + molar masses ->\ncontained Li, Ni, Co, Mn, FePO4 (kg/t)\nLi2CO3 equivalent = Li x 5.3235")]
-    s += [b("mb", "3. Mass balance per chemistry-route case (31)\nkg/t = contained x yield; black mass route sells\n1000(cathode x Li yield + graphite x yield)\nrecovered, unrecovered, stream count")]
-    s += [b("rv", "4. Revenue\nquantity x benchmark x realisation;\nblack mass = payables x benchmark (Li 35%, Ni 70%, Co 70%)")]
-    s += [b("ec", "5. Economics (USD per tonne feed)\nvariable = feed + freight + packaging + outbound + pretreat\n+ reagents + energy + waste + labour\nfixed OPEX and CAPEX annuity scaled (cap/ref)^0.65 / throughput\nmargin = revenue - total cost; break-even feed, km")]
-    s += [b("dc", "6. Multi-criteria decision score (0-100)\nsix min-max factors, weights 0.20/0.20/0.20/0.15/0.10/0.15")]
-    s += [b("sn", "7. Stress tests\nten scenarios, scale (2-50 kt/y), break-even Li2CO3", GREEN)]
-    s += [b("au", "8. Audit extensions (this work)\nequal-supply case, USGS Co price, free-feed break-even,\nLi x Co price grid, mass-closure consistency", GREEN)]
-    s += [b("vf", "9. Verification\nPython port vs workbook cached values (0 mismatches)\nreference and price check against sources", RED)]
-    s += [b("out", "10. Outputs\ntables (results/*.csv), figures, flowsheets", AMBER)]
-    s += ["  in -> st -> mb -> rv -> ec -> dc -> sn -> au -> out;\n  ec -> vf; mb -> vf; vf -> out [style=dashed];\n}\n"]
-    return "".join(s).replace('style="rounded,filled"', 'style="filled", penwidth=1.4').replace("nodesep=0.35; ranksep=0.45;", "nodesep=0.35; ranksep=0.45; splines=ortho;")
+def draw_methodology(out_png: Path, dpi=220):
+    fig, ax = plt.subplots(figsize=(12.5, 5.2))
+    ax.set_xlim(0, 14); ax.set_ylim(0, 5.6); ax.axis("off")
+    ax.add_patch(Rectangle((0.05, 3.0), 13.9, 2.4, fc="#eef4fb", ec="none"))
+    ax.add_patch(Rectangle((0.05, 0.2), 13.9, 2.6, fc="#eef7ee", ec="none"))
+    ax.text(0.2, 5.2, "MODEL CHAIN", fontsize=9, fontweight="bold", color="#5b6773")
+    ax.text(0.2, 2.6, "ANALYSIS, CHECKS AND OUTPUT (read right to left)", fontsize=9, fontweight="bold", color="#5b6773")
+    X = [1.6, 4.4, 7.2, 10.0, 12.6]
+    top = [("Inputs (data/*.csv)\nfeed composition, supply,\ndistance, feed price;\nroute yields and costs;\nprices; plant controls", "feed"),
+           ("1. Stoichiometry\ncathode formula and\nmolar masses: contained\nLi, Ni, Co, Mn, FePO4", "hydro"),
+           ("2. Mass balance\nkg/t = contained x yield\n31 chemistry-route\ncases", "hydro"),
+           ("3. Revenue\nquantity x price x\nrealisation; black-mass\npayables", "hydro"),
+           ("4. Economics (USD/t)\nvariable + fixed OPEX\n+ CAPEX annuity;\nmargin, break-even", "hydro")]
+    bot = [("5. Weighted score\nsix criteria, min-max,\n0-100", "hydro"),
+           ("6. Scenarios\n10 scenarios, scale\n2-50 kt/y, break-even\nLi2CO3 price", "phys"),
+           ("7. Audit extensions\nequal supply, USGS Co\nprice, free feed,\nLi x Co grid", "phys"),
+           ("8. Verification\nPython vs workbook:\n0 mismatching cells", "waste"),
+           ("9. Outputs\ntables, figures,\nflowsheets,\nmanuscript", "feed")]
+    for x, (t, c) in zip(X, top):
+        _box(ax, x, 4.05, 2.35, 1.6, t, c, fs=8.5)
+    for x, (t, c) in zip(X[::-1], bot):
+        _box(ax, x, 1.5, 2.35, 1.6, t, c, fs=8.5)
+    for a, b in zip(X, X[1:]):
+        _arrow(ax, (a + 1.2, 4.05), (b - 1.2, 4.05), None, None, lw=2.0)
+    _arrow(ax, (12.6, 3.2), (12.6, 2.35), None, None, lw=2.0)
+    xb = X[::-1]
+    for a, b in zip(xb, xb[1:]):
+        _arrow(ax, (a - 1.2, 1.5), (b + 1.2, 1.5), None, None, lw=2.0)
+    fig.savefig(out_png, dpi=dpi, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
