@@ -185,3 +185,20 @@ def fig_mass_closure(res, out):
     ax.set_title("Mass closure: black-mass route counts compound mass, others contained-metal mass", loc="left", fontsize=8.5)
     ax.legend(frameon=False)
     _save(fig, out, "fig11_mass_closure.png")
+
+
+def fig_monte_carlo(stats, best, out):
+    fig, axs = plt.subplots(1, 2, figsize=(10.5, 3.8), gridspec_kw=dict(width_ratios=[1.2, 1]))
+    P = stats["p_positive"].unstack("route").reindex(index=m.LIB, columns=m.LIB_ROUTES)
+    x = np.arange(len(m.LIB)); w = 0.2
+    for k, r in enumerate(m.LIB_ROUTES):
+        axs[0].bar(x + (k - 1.5) * w, P[r].values, w, color=RCOL[r], label=ROUTE_SHORT[r])
+    axs[0].set_xticks(x, m.LIB); axs[0].set_ylabel("Probability margin > 0"); axs[0].legend(frameon=False, ncol=4, fontsize=7)
+    axs[0].set_title("A. Chance of positive margin", loc="left")
+    bottom = np.zeros(len(m.LIB))
+    for r in m.LIB_ROUTES:
+        v = best.reindex(m.LIB)[r].values if r in best else np.zeros(len(m.LIB))
+        axs[1].bar(m.LIB, v, bottom=bottom, color=RCOL[r], label=ROUTE_SHORT[r]); bottom += v
+    axs[1].set_ylabel("Share of draws where route is best"); axs[1].set_title("B. Best route", loc="left")
+    fig.suptitle("Monte Carlo at equal supply, 1,000 draws (illustrative ranges, not sourced)", x=0.05, y=1.03, ha="left", fontsize=10)
+    _save(fig, out, "fig12_monte_carlo.png")

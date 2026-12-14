@@ -91,6 +91,10 @@ Combined downside scenarios put all black-mass cases below zero, while improved 
 
 The highest weighted score in the base case is lead-acid smelting (80.7), even though its margin is negative (-858 USD/t); LFP black mass ranks second (73.2) and NMC811 black mass fourth (67.8) (Figure 9). Because the cost factors are min-max normalised and weights favour availability and purchase price, the score is not a profitability ranking and should not be used on its own.
 
+### 3.5 Uncertainty screening (Monte Carlo)
+
+To test robustness, 1,000 random draws at equal supply varied Li2CO3 (6-24 USD/kg), Co (20-60), Ni (12-22), black-mass payables (Ni/Co 0.5-0.85, Li 0.2-0.5), feed price (±30%), accessible supply (4-10 kt/y) and process cost (×0.8-1.3). **These ranges are illustrative screening ranges, not sourced, and should be replaced by literature-based distributions.** Black mass has the highest chance of a positive margin for every chemistry (LCO 92%, NMC811 98%, NMC622 98%, NCA 99%, NMC111 88%, LFP 77%, LMO 36%) and is the most frequent best route for every chemistry except LCO, where hydro is best in 73% of draws (Figure 12, `results/monte_carlo_*.csv`). Hydro is positive in 84-93% of draws for LCO, NMC811, NMC622 and NCA, but only 1% for LFP. Pyro and direct regeneration are rarely best.
+
 ## 4. Discussion (outline)
 
 - **Chemistry.** [Rank chemistries by contained-metal value (computable from `results/mass_balance.csv` and `data/prices.csv`) and compare with realised margin; NMC111 is poor in the base case because of its assumed feed price (1,300 USD/t) and small supply (2,200 t/y).]
@@ -150,6 +154,8 @@ Entries marked † were checked by search against the abstract or publisher reco
 ![Figure S8. Alkaline, hydrometallurgy.](../figures/sankey/sankey_Alkaline_Alkaline_hydro.png)
 
 ## Main figures
+
+![Figure 12. Monte Carlo screening at equal supply.](../figures/fig12_monte_carlo.png)
 
 ![Figure 2. Base-case margin by chemistry and route.](../figures/fig02_margin_heatmap.png)
 

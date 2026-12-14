@@ -80,3 +80,37 @@ def mass_balance_consistency(res: dict) -> pd.DataFrame:
     d["route_class"] = ["black-mass (compound mass)" if r == "Mechanical / black mass" else "elemental / product mass"
                         for _, r in d.index]
     return d
+
+
+def monte_carlo(inp: m.Inputs, n: int = 1000, seed: int = 1) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Uncertainty screening at equal supply. Ranges are illustrative screening ranges, NOT sourced:
+    Li2CO3 6-24 USD/kg, Co 20-60, Ni 12-22, BM payables Ni/Co 0.5-0.85 and Li 0.2-0.5,
+    feed price +/-30% (about base), accessible supply 4-10 kt/y, process cost x0.8-1.3."""
+    rng = np.random.default_rng(seed)
+    base = equal_supply(inp)
+    rows = []
+    for _ in range(n):
+        i = base.copy()
+        i.prices.loc["Li2CO3", "benchmark"] = rng.uniform(6, 24)
+        i.prices.loc["Co contained", "benchmark"] = rng.uniform(20, 60)
+        i.prices.loc["Ni contained", "benchmark"] = rng.uniform(12, 22)
+        pay = rng.uniform(0.5, 0.85)
+        i.ctrl["Black mass Ni payable"] = pay; i.ctrl["Black mass Co payable"] = pay
+        i.ctrl["Black mass Li payable"] = rng.uniform(0.2, 0.5)
+        i.feed["feed_price"] = i.feed["feed_price"] * rng.uniform(0.7, 1.3)
+        i.feed["accessible_tpy"] = rng.uniform(4000, 10000)
+        k = rng.uniform(0.8, 1.3)
+        for c in ["pretreat", "reagents", "energy", "waste", "labor"]:
+            i.routes[c] = i.routes[c] * k
+        rows.append(m.run(i)["economics"]["margin"])
+    mc = pd.DataFrame(rows)
+    mc.columns = mc.columns
+    stats = pd.DataFrame({"p_positive": (mc > 0).mean(), "median": mc.median(),
+                          "p10": mc.quantile(0.1), "p90": mc.quantile(0.9)})
+    lib = [c for c in mc.columns if c[0] in m.LIB]
+    best = {}
+    for ch in m.LIB:
+        cols = [c for c in lib if c[0] == ch]
+        w = mc[cols].idxmax(axis=1)
+        best[ch] = w.map(lambda t: t[1]).value_counts(normalize=True)
+    return stats, pd.DataFrame(best).fillna(0).T

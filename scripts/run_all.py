@@ -24,7 +24,7 @@ an.mass_balance_consistency(res).to_csv(T / "mass_closure.csv")
 
 fg.fig_margin_heatmap(res, F); fg.fig_annual_net(res, F); fg.fig_cost_stack(res, F)
 fg.fig_equal_supply(tab, F); fg.fig_breakeven_feed(tab, F); fg.fig_sensitivity(sens, F)
-fg.fig_scale(scale, F); fg.fig_mcda(res, F); fg.fig_price_grid(pg, F); fg.fig_mass_closure(res, F)
+fg.fig_scale(scale, F); mcs, mcb = an.monte_carlo(inp); mcs.to_csv(T / "monte_carlo_stats.csv"); mcb.to_csv(T / "monte_carlo_best_route.csv"); fg.fig_monte_carlo(mcs, mcb, F); fg.fig_mcda(res, F); fg.fig_price_grid(pg, F); fg.fig_mass_closure(res, F)
 
 fs.draw_methodology(F / "fig01_methodology_flowsheet.png")
 FS = F / "flowsheets"; FS.mkdir(parents=True, exist_ok=True)
