@@ -47,7 +47,7 @@ wb = Workbook(); wb.remove(wb.active)
 ws = wb.create_sheet("README")
 lines = [
  ("Supplementary tables: battery recycling profitability screening", True),
- ("Companion to the manuscript 'Battery chemistry and recycling-route profitability' (Tables S1-S3 cited in Methods; S4-S7 added for completeness).", False),
+ ("Companion to the manuscript 'Battery chemistry and recycling-route profitability' (Tables S1-S3 cited in Methods; S4-S10 added for completeness).", False),
  ("Basis: USD per tonne of gross battery feed; 31 chemistry-route cases (7 LIB chemistries x 4 routes + lead-acid, NiMH, alkaline).", False),
  ("", False),
  ("Sheet", True),
@@ -58,6 +58,9 @@ lines = [
  ("S5  Global parameters, black-mass payables and scoring weights", False),
  ("S6  Sensitivity scenarios", False),
  ("S7  Base-case results for all 31 cases (output of the Python model)", False),
+ ("S8  Product quantities and model-reported mass accounting for all 31 cases", False),
+ ("S9  Multi-criteria factor scores and weighted score for all 31 cases", False),
+ ("S10 Evidence register: reference behind each source code and its verification status", False),
  ("", False),
  ("Provenance and caveats", True),
  ("Values in S1-S6 are the inputs of the original workbook Battery_Recycling_Profitability_Analysis.xlsx, reproduced without change (blue = hard-coded input).", False),
@@ -155,6 +158,54 @@ ws7.cell(3, 15).alignment = Alignment(wrap_text=True, horizontal="center", verti
 for r in range(4, 4 + len(s7)):
     c = ws7.cell(r, 15, f"=E{r}-J{r}"); c.number_format = "#,##0;-#,##0"; c.font = BLK; c.border = Border(bottom=thin)
 ws7.column_dimensions["O"].width = 16
+
+# S8 product quantities
+mb = pd.read_csv(R / "mass_balance.csv")
+cols = ["Li2CO3","Ni","Co","Mn","FePO4","CAM","Graphite","Cu","Al","Steel","Pb","Zn","REE","Plastic","Black mass","Recovered (input-derived)","Unrecovered"]
+s8 = mb[["chemistry","route"] + cols].copy()
+s8.columns = ["Chemistry","Route","Li2CO3","Ni","Co","Mn","FePO4","CAM","Graphite","Cu","Al","Steel","Pb","Zn","REE","Plastics","Black mass","Model-reported recovered mass","Residual mass"]
+sheet(wb, "S8", "Table S8. Product quantities and model-reported mass accounting for all 31 cases (kg per tonne of feed)", s8,
+ ["Quantities from Eqs. (2)-(7); Ni, Co, Mn, Cu, Al, Pb, Zn and REE are elemental equivalents; Li2CO3 is the carbonate mass (5.3235 x Li recovered).",
+  "Model-reported recovered mass sums product masses with Li2CO3 converted to its lithium equivalent; residual = 1,000 - recovered. This is an accounting residual, not a reconciled elemental balance (see Section 2.2 and Figure 11 of the manuscript).",
+  "Black mass is sold as an intermediate, so its contained metals are not counted separately. Source: results/mass_balance.csv."],
+ {c: "#,##0.0" for c in s8.columns[2:]}, {"Chemistry": 14, "Route": 24}, inputs=False)
+
+# S9 decision scores
+dc = pd.read_csv(R / "decision.csv")
+s9 = dc.rename(columns={"chemistry":"Chemistry","route":"Route","availability":"Availability score","recovery_value":"Material recovery and value score","proc_cost":"Processing cost score",
+ "purchase":"Acquisition cost score","logistics":"Logistics score","downstream":"Downstream market score","score":"Weighted score (0-100)","rank":"Rank"})
+sheet(wb, "S9", "Table S9. Multi-criteria factor scores and weighted score for all 31 cases (0-100 scale)", s9,
+ ["Weights (S5): availability 0.20, material recovery and value 0.20, processing cost 0.20, acquisition cost 0.15, logistics 0.10, downstream market 0.15 (Eq. 21).",
+  "Scores are min-max normalised across the 31 cases, so they are relative to this case set and do not replace the economic margin. Source: results/decision.csv."],
+ {c: "0.0" for c in s9.columns[2:9]} | {"Rank": "0"}, {"Chemistry": 14, "Route": 24}, inputs=False)
+
+# S10 evidence register
+ev = [
+ ("E1, E17","EverBatt model (Dai et al.); IEA, Recycling of Critical Minerals","Cost and process basis for several route coefficients","Not opened (IEA report exists)"),
+ ("E2","Lander et al. 2021, iScience 24(7):102787","Net recycling outcome range of about -21.4 to +21.9 USD/kWh","Confirmed (abstract)"),
+ ("E3","Ma et al. 2024, Nat. Commun.","Direct recycling economics (NMC)","Paper exists; quoted profit range not confirmed"),
+ ("E4","Schlott, Gutsch, Leker 2025","Review of recycling cost models","Exists; quoted cost and margin ranges not confirmed"),
+ ("E5","IEA Global EV Outlook 2026","LFP share of EV batteries (>55% in 2025); nickel-based about 80% outside China","Confirmed"),
+ ("E6, E15","USGS Mineral Commodity Summaries 2026 (lithium, cobalt)","Li2CO3 about 9,000 USD/t; Co spot cathode about 21 USD/lb (46.3 USD/kg)","Li confirmed; workbook Co benchmark (30 USD/kg) differs"),
+ ("E7","Call2Recycle Canada 2025","More than 8 million kg collected (all household batteries)","Confirmed (not LIB-specific)"),
+ ("E8","Battery Council International, lead battery recycling rate","About 98% recycling rate","Confirmed (study period 2020-2024)"),
+ ("E9","Nat. Commun. s41467-025-66957-5","Route cost or recovery basis","Not confirmed (matching ChemRxiv preprint exists)"),
+ ("E10","Roy et al. 2024, Carbon Energy 6(6):e492","Direct recycling challenges and scale-up","Confirmed"),
+ ("E11","Zhang et al. 2025, Nat. Commun. s41467-025-61481-y","Collection and transport cost basis","Study exists (China); quoted 0.98-1.05 USD/kg not confirmed"),
+ ("E12","Frontiers paper on LCO composition","LCO Co mass fraction 60.2% (58.933/97.87)","Arithmetic confirmed; paper not opened"),
+ ("E13","Second-life battery study attributed to Argonne 2026","Second-life context","Not found"),
+ ("E14","USGS, lead","Lead price 106 cents/lb = 2.34 USD/kg","Arithmetic confirmed; source not opened"),
+ ("E16","PMC13657251, black-mass techno-economic analysis","Black-mass economics","Not found"),
+ ("A","Analyst assumption","Coefficient set by the model author without a published source","Requires validation"),
+]
+s10 = pd.DataFrame(ev, columns=["Evidence ID","Reference (as named in the workbook)","Used for","Verification status (this audit)"])
+sheet(wb, "S10", "Table S10. Evidence register: references behind the workbook's source codes and their verification status", s10,
+ ["Evidence IDs appear in Table S4 ('Evidence IDs'). Status is from the reference check in AUDIT.md (repository root): 'Confirmed' means a source record, abstract or publisher page was seen; full texts were generally not read.",
+  "Rows marked 'Not found' or 'Not confirmed' should be replaced or independently verified before the coefficients that cite them are relied upon."],
+ None, {"Evidence ID": 12, "Reference (as named in the workbook)": 55, "Used for": 55, "Verification status (this audit)": 48}, inputs=False)
+for r in range(4, 4 + len(s10)):
+    for c in range(1, 5): wb["S10"].cell(r, c).alignment = Alignment(wrap_text=True, vertical="top")
+
 
 out = root / "supplementary" / "Supplementary_Tables.xlsx"
 wb.save(out); print(out)
