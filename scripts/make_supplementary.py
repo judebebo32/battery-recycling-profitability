@@ -1,0 +1,160 @@
+"""Build supplementary/Supplementary_Tables.xlsx from data/*.csv and results/*.csv."""
+import pandas as pd
+from pathlib import Path
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+from openpyxl.utils import get_column_letter
+
+root = Path(__file__).resolve().parents[1]
+D, R = root / "data", root / "results"
+F = "Arial"
+HDR = PatternFill("solid", start_color="12353F")
+BLUE = Font(name=F, size=10, color="0000FF")
+BLK = Font(name=F, size=10)
+thin = Side(style="thin", color="C9D3D1")
+
+def sheet(wb, name, title, df, notes, fmts=None, widths=None, inputs=True):
+    ws = wb.create_sheet(name)
+    ws["A1"] = title; ws["A1"].font = Font(name=F, size=12, bold=True, color="12353F")
+    r0 = 3
+    for j, c in enumerate(df.columns, 1):
+        x = ws.cell(r0, j, c)
+        x.font = Font(name=F, size=10, bold=True, color="FFFFFF"); x.fill = HDR
+        x.alignment = Alignment(wrap_text=True, vertical="center", horizontal="center")
+    ws.row_dimensions[r0].height = 45
+    for i, row in enumerate(df.itertuples(index=False), r0 + 1):
+        for j, v in enumerate(row, 1):
+            if pd.isna(v): v = None
+            x = ws.cell(i, j, v)
+            isnum = isinstance(v, (int, float)) and j > 1
+            x.font = BLUE if (inputs and isnum) else BLK
+            x.border = Border(bottom=thin)
+            if isnum:
+                f = (fmts or {}).get(df.columns[j-1])
+                x.number_format = f or ("#,##0.00" if isinstance(v, float) and abs(v) < 1000 else "#,##0")
+    n = r0 + len(df) + 2
+    for k, t in enumerate(notes):
+        ws.cell(n + k, 1, t).font = Font(name=F, size=9, italic=True, color="555555")
+    for j, c in enumerate(df.columns, 1):
+        ws.column_dimensions[get_column_letter(j)].width = (widths or {}).get(c, max(12, min(26, len(str(c)) * 0.9 + 3)))
+    ws.column_dimensions["A"].width = (widths or {}).get(df.columns[0], 24)
+    ws.freeze_panes = ws.cell(r0 + 1, 2)
+    return ws
+
+wb = Workbook(); wb.remove(wb.active)
+
+# README
+ws = wb.create_sheet("README")
+lines = [
+ ("Supplementary tables: battery recycling profitability screening", True),
+ ("Companion to the manuscript 'Battery chemistry and recycling-route profitability' (Tables S1-S3 cited in Methods; S4-S7 added for completeness).", False),
+ ("Basis: USD per tonne of gross battery feed; 31 chemistry-route cases (7 LIB chemistries x 4 routes + lead-acid, NiMH, alkaline).", False),
+ ("", False),
+ ("Sheet", True),
+ ("S1  Feedstock composition, supply and market data (mass fractions, feed price, supply, distance, ratings)", False),
+ ("S2  Route recovery fractions y (Eqs. 2-7)", False),
+ ("S3  Benchmark prices and realisation factors (Eq. 8)", False),
+ ("S4  Route processing cost, fixed operating cost and capital (Eqs. 10, 12, 13)", False),
+ ("S5  Global parameters, black-mass payables and scoring weights", False),
+ ("S6  Sensitivity scenarios", False),
+ ("S7  Base-case results for all 31 cases (output of the Python model)", False),
+ ("", False),
+ ("Provenance and caveats", True),
+ ("Values in S1-S6 are the inputs of the original workbook Battery_Recycling_Profitability_Analysis.xlsx, reproduced without change (blue = hard-coded input).", False),
+ ("S7 is recomputed with the Python port (src/brp/model.py), which matches the workbook's cached values with 0 mismatches.", False),
+ ("Most yield, cost and feed-price coefficients are screening assumptions. The 'Sources' codes (E1, E2, ...) in S4 are the workbook's evidence IDs; see AUDIT.md in the repository for which could and could not be confirmed.", False),
+ ("Feed prices (S1), payables (S5) and market/availability ratings are unsourced and should be validated against grade-specific contracts before submission.", False),
+]
+for i, (t, b) in enumerate(lines, 1):
+    ws.cell(i, 1, t).font = Font(name=F, size=12 if i == 1 else 10, bold=b)
+ws.column_dimensions["A"].width = 130
+
+# S1
+fs = pd.read_csv(D / "feedstock.csv")
+s1 = pd.DataFrame({
+ "Feedstock": fs["name"], "Typical source": fs["source"],
+ "Cathode": fs["cathode"], "Graphite": fs["graphite"], "Cu": fs["cu"], "Al": fs["al"], "Steel": fs["steel"],
+ "Pb": fs["pb"], "Ni (non-LIB)": fs["ni_nonlib"], "Co (non-LIB)": fs["co_nonlib"], "Zn": fs["zn"],
+ "REE": fs["ree"], "Plastics": fs["plastic"], "Mn (non-LIB)": fs["mn_nonlib"],
+ "Ni in cathode (mass fraction)": fs["ni_st"], "Co in cathode (mass fraction)": fs["co_st"],
+ "Mn in cathode (mass fraction)": fs["mn_st"], "Al in cathode (mass fraction)": fs["al_st"],
+ "Feed acquisition price (USD/t)": fs["feed_price"], "Accessible supply (t/y)": fs["accessible_tpy"],
+ "Inbound distance (km)": fs["km"], "Availability rating (1-5)": fs["avail_score"], "Market rating (1-5)": fs["market_score"]})
+mf = {c: "0.000" for c in s1.columns if "fraction" in c or c in ["Cathode","Graphite","Cu","Al","Steel","Pb","Ni (non-LIB)","Co (non-LIB)","Zn","REE","Plastics","Mn (non-LIB)"]}
+mf.update({"Feed acquisition price (USD/t)": "#,##0;-#,##0", "Accessible supply (t/y)": "#,##0", "Inbound distance (km)": "#,##0",
+           "Availability rating (1-5)": "0", "Market rating (1-5)": "0"})
+sheet(wb, "S1", "Table S1. Feedstock composition (mass fractions of gross feed), supply and market data", s1,
+ ["Mass fractions are of 1 t gross feed (Eq. 1, 5). 'in cathode' columns are the stoichiometric metal mass fractions n_j*M_j/M_cath of the cathode material.",
+  "Negative feed price = gate fee received by the recycler. Feed prices, supply, distances and ratings are assumptions (no source in the original workbook).",
+  "Source: original workbook, sheet 'Feedstock'."], mf, {"Typical source": 26}, True)
+
+# S2
+rt = pd.read_csv(D / "routes.csv")
+ycols = ["li","ni","co","mn","fepo4","cam","graphite","cu","al","steel","pb","zn","ree","plastic"]
+yn = ["Li","Ni","Co","Mn","FePO4","CAM","Graphite","Cu","Al","Steel","Pb","Zn","REE","Plastics"]
+s2 = pd.DataFrame({"Route": rt["name"], **{n: rt[c] for c, n in zip(ycols, yn)}, "Technology readiness (1-5)": rt["readiness"], "Boundary / basis": rt["boundary"]})
+sheet(wb, "S2", "Table S2. Route-specific recovery fractions y (fraction of contained or fed material recovered as a saleable product)", s2,
+ ["Used in Eqs. (2)-(7). Black-mass route: the Li coefficient is also applied to the cathode fraction of black mass (Eq. 7).",
+  "Direct regeneration recovers cathode (CAM) rather than elemental metals. 0 = not recovered or not sold on that route.",
+  "Coefficients are screening assumptions from the original workbook; they are not measured plant data."],
+ {c: "0.00" for c in yn} | {"Technology readiness (1-5)": "0"}, {"Boundary / basis": 70, "Route": 24}, True)
+
+# S3
+pr = pd.read_csv(D / "prices.csv")
+s3 = pr.rename(columns={"product": "Product", "benchmark": "Benchmark price (USD/kg)", "realization": "Realisation factor (a)"})
+s3["Effective price (USD/kg)"] = None
+ws3 = sheet(wb, "S3", "Table S3. Benchmark prices and realisation factors (Eq. 8)", s3,
+ ["Effective price = benchmark x realisation factor (formula). Contained-metal prices are on an elemental basis; Li2CO3 on a carbonate basis; CAM = cathode active material.",
+  "Co benchmark 30 USD/kg is the workbook value; the USGS 2025 average used in the sensitivity case is about 46.3 USD/kg (see AUDIT.md).",
+  "Prices are scenario benchmarks, not contemporaneous quotes for saleable refined products."],
+ {"Benchmark price (USD/kg)": "0.00", "Realisation factor (a)": "0.00"}, {"Product": 22, "Effective price (USD/kg)": 18}, True)
+for r in range(4, 4 + len(s3)):
+    c = ws3.cell(r, 4, f"=B{r}*C{r}"); c.number_format = "0.00"; c.font = BLK; c.border = Border(bottom=thin)
+
+# S4
+s4 = pd.DataFrame({"Route": rt["name"], "Pretreatment (USD/t)": rt["pretreat"], "Reagents (USD/t)": rt["reagents"], "Energy (USD/t)": rt["energy"],
+ "Waste treatment (USD/t)": rt["waste"], "Labour (USD/t)": rt["labor"], "Processing total (USD/t)": None,
+ "Fixed OPEX at 10 kt/y (MUSD/y)": rt["fixed_opex_musd"], "Capital at 10 kt/y (MUSD)": rt["capex_musd"], "Evidence IDs (workbook)": rt["sources"]})
+ws4 = sheet(wb, "S4", "Table S4. Route processing costs, fixed operating cost and capital investment (Eqs. 10, 12, 13)", s4,
+ ["Processing total = sum of the five variable cost items (formula). Fixed OPEX and capital are scaled by (C/Cref)^0.65 with Cref = 10,000 t/y.",
+  "Evidence IDs (E1, E2, ...) are the workbook's reference codes; 'A' = analyst assumption. See AUDIT.md for which could be confirmed. These are not plant-level quotes.",
+  "CRF = i(1+i)^N / ((1+i)^N - 1) with i = 10% and N = 15 y (Eq. 14)."],
+ {c: "#,##0" for c in s4.columns if "USD/t" in c} | {"Fixed OPEX at 10 kt/y (MUSD/y)": "0.0", "Capital at 10 kt/y (MUSD)": "0.0"}, {"Evidence IDs (workbook)": 22, "Route": 24}, True)
+for r in range(4, 4 + len(s4)):
+    c = ws4.cell(r, 7, f"=SUM(B{r}:F{r})"); c.number_format = "#,##0"; c.font = BLK; c.border = Border(bottom=thin)
+
+# S5
+ct = pd.read_csv(D / "controls.csv"); ct.columns = ["Parameter", "Value"]
+units = {"Nameplate capacity":"t/y","Maximum utilization":"fraction","Discount rate":"fraction","Plant life":"years","Inbound freight rate":"USD/t-km",
+ "Inbound packaging / handling":"USD/t","Outbound logistics":"USD/t","Capital scale exponent":"-","Fixed OPEX scale exponent":"-","Reference capacity":"t/y",
+ "Li to Li2CO3 conversion":"kg Li2CO3 per kg Li (= 5.3235)","Direct CAM Li makeup":"kg Li2CO3 per kg CAM"}
+ct["Unit / note"] = [units.get(p, "payable fraction" if "payable" in p else "MCDA weight (sums to 1.0)" if "weight" in p else "") for p in ct["Parameter"]]
+sheet(wb, "S5", "Table S5. Global parameters, black-mass payables and multi-criteria weights", ct,
+ ["Payables (b) apply to the benchmark value of the corresponding material in black mass (Eq. 9). Weights are used in Eq. (21).",
+  "Payables are assumptions; contract terms vary by grade, and Mn and graphite are assumed to carry no payable."],
+ {"Value": "0.0000"}, {"Parameter": 38, "Unit / note": 40}, True)
+
+# S6
+sc = pd.read_csv(D / "sensitivity_scenarios.csv")
+sc = sc.rename(columns={"scenario":"Scenario","commodity_x":"Commodity price multiplier","cam_x":"CAM realisation multiplier","feed_delta":"Feed price change (USD/t)",
+ "logistics_x":"Logistics cost multiplier","process_x":"Variable process cost multiplier","supply_x":"Accessible supply multiplier","meaning":"Description"})
+sheet(wb, "S6", "Table S6. Sensitivity scenarios applied to all cases", sc, ["Multipliers apply to the base-case parameters. Source: original workbook, sheet 'Sensitivity'."],
+ {"Feed price change (USD/t)": "#,##0;-#,##0"}, {"Description": 60, "Scenario": 28}, True)
+
+# S7
+ec = pd.read_csv(R / "economics.csv")
+s7 = ec[["chemistry","route","accessible_tpy","throughput_tpy","revenue","feed","variable_total","fixed_opex","capex_annuity","total_cost","margin","annual_net_musd","breakeven_feed","rank_margin"]].copy()
+s7.columns = ["Chemistry","Route","Accessible supply (t/y)","Throughput (t/y)","Revenue (USD/t)","Feed cost (USD/t)","Variable cost (USD/t)","Fixed OPEX (USD/t)","Capital annuity (USD/t)","Total cost (USD/t)","Margin (USD/t)","Annual net (MUSD/y)","Break-even feed price (USD/t)","Rank by margin"]
+f7 = {c: "#,##0;-#,##0" for c in s7.columns[2:11]} | {"Annual net (MUSD/y)": "0.00;-0.00", "Break-even feed price (USD/t)": "#,##0;-#,##0", "Rank by margin": "0", "Throughput (t/y)": "#,##0"}
+ws7 = sheet(wb, "S7", "Table S7. Base-case results for all 31 cases (Python model output)", s7,
+ ["Margin = revenue - total cost (Eq. 16); check column recomputes it. Throughput = min(accessible supply, 0.85 x 10,000 t/y).",
+  "Values are model outputs, not inputs (black text). Source: results/economics.csv, reproduced from src/brp/model.py."],
+ f7, {"Chemistry": 14, "Route": 24}, inputs=False)
+ws7.cell(3, 15, "Margin check (USD/t)").font = Font(name=F, size=10, bold=True, color="FFFFFF"); ws7.cell(3, 15).fill = HDR
+ws7.cell(3, 15).alignment = Alignment(wrap_text=True, horizontal="center", vertical="center")
+for r in range(4, 4 + len(s7)):
+    c = ws7.cell(r, 15, f"=E{r}-J{r}"); c.number_format = "#,##0;-#,##0"; c.font = BLK; c.border = Border(bottom=thin)
+ws7.column_dimensions["O"].width = 16
+
+out = root / "supplementary" / "Supplementary_Tables.xlsx"
+wb.save(out); print(out)

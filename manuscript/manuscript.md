@@ -37,7 +37,7 @@ Seven LIB cathode chemistries (LCO, NMC111, NMC622, NMC811, NCA, LFP, LMO) are e
 
 ### 2.3 Mass balance
 
-For each chemistry the feed is described by mass fractions of cathode active material, graphite, copper, aluminium, steel, lead, zinc, plastics and other components (Table S1, `data/feed.csv`). Contained metals are computed from the cathode formula unit and molar masses (LCO, NMC and NCA from their layered-oxide formula units; LFP 157.755 g/mol; LMO 180.812 g/mol; FePO4 150.815 g/mol):
+For each chemistry the feed is described by mass fractions of cathode active material, graphite, copper, aluminium, steel, lead, zinc, plastics and other components (Table S1, `data/feedstock.csv`). Contained metals are computed from the cathode formula unit and molar masses (LCO, NMC and NCA from their layered-oxide formula units; LFP 157.755 g/mol; LMO 180.812 g/mol; FePO4 150.815 g/mol):
 
 $$m_{j}^{\mathrm{cont}} = 1000\, w_{\mathrm{cath}}\, \frac{n_j M_j}{M_{\mathrm{cath}}}\quad [\mathrm{kg\;t^{-1}}],\qquad j\in\{\mathrm{Li,Ni,Co,Mn}\}$$
 
