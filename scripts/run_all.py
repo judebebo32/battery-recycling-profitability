@@ -28,9 +28,11 @@ fg.fig_scale(scale, F); fg.fig_mcda(res, F); fg.fig_price_grid(pg, F); fg.fig_ma
 
 fs.draw_methodology(F / "fig01_methodology_flowsheet.png")
 FS = F / "flowsheets"; FS.mkdir(parents=True, exist_ok=True)
+SK = F / "sankey"; SK.mkdir(parents=True, exist_ok=True)
 for old in list(FS.glob("*.dot")) + list(F.glob("*.dot")):
     old.unlink()
 for ch, rt in res["economics"].index:
     name = f"flow_{ch}_{rt}".replace(" ", "_").replace("/", "").replace("+", "plus")
     fs.draw_case(ch, rt, inp, res, FS / f"{name}.png")
+    fs.sankey_case(ch, rt, inp, res, SK / f"sankey_{name[5:]}.png")
 print("done")

@@ -45,7 +45,7 @@ Each route has a yield $y_{j,r}$ for every product (Table S2, `data/routes.csv`)
 
 $$q_{j,r} = m_j^{\mathrm{cont}}\, y_{j,r},\qquad q_{\mathrm{Li_2CO_3}} = 5.3235\, m_{\mathrm{Li}}^{\mathrm{cont}}\, y_{\mathrm{Li},r}$$
 
-and for Cu, Al, steel, graphite, plastics, Pb and Zn $q = 1000\,w\,y$. Direct regeneration outputs recycled cathode, $q_{\mathrm{CAM}} = 1000\,w_{\mathrm{cath}}\,y_{\mathrm{CAM}}$. The mechanical route sells black mass of mass $1000\,(w_{\mathrm{cath}}\,y_{\mathrm{Li}} + w_{\mathrm{gr}}\,y_{\mathrm{gr}})$ and no elemental products. The unrecovered mass is $1000$ minus the sum of recovered streams. Detailed per-route flowsheets (Figures S1-S8 below; all 31 cases in `figures/flowsheets/`) show these quantities, together with the route's unit operations and cost items, for every case. *Limitation:* the workbook stores overall yields per product, not stage-by-stage splits; intermediate stream masses inside a route (for example slag or leach residue) are therefore not independently modelled and are shown as a single "unrecovered / losses" stream.
+and for Cu, Al, steel, graphite, plastics, Pb and Zn $q = 1000\,w\,y$. Direct regeneration outputs recycled cathode, $q_{\mathrm{CAM}} = 1000\,w_{\mathrm{cath}}\,y_{\mathrm{CAM}}$. The mechanical route sells black mass of mass $1000\,(w_{\mathrm{cath}}\,y_{\mathrm{Li}} + w_{\mathrm{gr}}\,y_{\mathrm{gr}})$ and no elemental products. The unrecovered mass is $1000$ minus the sum of recovered streams. Detailed per-route flowsheets (Figures S1-S8 below, Sankey diagrams; all 31 cases in `figures/sankey/`, block flowsheets in `figures/flowsheets/`) show these quantities, together with the route's unit operations and cost items, for every case. *Limitation:* the workbook stores overall yields per product, not stage-by-stage splits; intermediate stream masses inside a route (for example slag or leach residue) are therefore not independently modelled and are shown as a single "unrecovered / losses" stream.
 
 ### 2.4 Revenue
 
@@ -131,23 +131,23 @@ Entries marked † were checked by search against the abstract or publisher reco
 - Woeste, R., Drude, E.-S., Vrucak, D., Klöckner, K., Rombach, E., Letmathe, P., Friedrich, B. (2024). A techno-economic assessment of two recycling processes for black mass from end-of-life lithium-ion batteries. *Applied Energy* 361.†
 - Zheng, P., Young, D., Yang, T., Xiao, Y., Li, Z. (2023). Powering battery sustainability: a review of recent progress and evolving challenges in recycling lithium-ion batteries. *Front. Sustain. Resour. Manag.* 2:1127001. doi:10.3389/fsrma.2023.1127001 †
 
-## Supplementary figures: mass-balance flowsheets (basis 1,000 kg feed)
+## Supplementary figures: Sankey mass balances (basis 1,000 kg feed)
 
-![Figure S1. NMC811, hydrometallurgy.](../figures/flowsheets/flow_NMC811_Hydro.png)
+![Figure S1. NMC811, hydrometallurgy.](../figures/sankey/sankey_NMC811_Hydro.png)
 
-![Figure S2. NMC811, pyrometallurgy with refining.](../figures/flowsheets/flow_NMC811_Pyro_plus_refining.png)
+![Figure S2. NMC811, pyrometallurgy with refining.](../figures/sankey/sankey_NMC811_Pyro_plus_refining.png)
 
-![Figure S3. NMC811, direct regeneration.](../figures/flowsheets/flow_NMC811_Direct_regeneration.png)
+![Figure S3. NMC811, direct regeneration.](../figures/sankey/sankey_NMC811_Direct_regeneration.png)
 
-![Figure S4. NMC811, mechanical / black mass.](../figures/flowsheets/flow_NMC811_Mechanical__black_mass.png)
+![Figure S4. NMC811, mechanical / black mass.](../figures/sankey/sankey_NMC811_Mechanical__black_mass.png)
 
-![Figure S5. LFP, hydrometallurgy.](../figures/flowsheets/flow_LFP_Hydro.png)
+![Figure S5. LFP, hydrometallurgy.](../figures/sankey/sankey_LFP_Hydro.png)
 
-![Figure S6. Lead-acid, lead smelting.](../figures/flowsheets/flow_Lead-acid_Lead_smelting.png)
+![Figure S6. Lead-acid, lead smelting.](../figures/sankey/sankey_Lead-acid_Lead_smelting.png)
 
-![Figure S7. NiMH, hydrometallurgy.](../figures/flowsheets/flow_NiMH_NiMH_hydro.png)
+![Figure S7. NiMH, hydrometallurgy.](../figures/sankey/sankey_NiMH_NiMH_hydro.png)
 
-![Figure S8. Alkaline, hydrometallurgy.](../figures/flowsheets/flow_Alkaline_Alkaline_hydro.png)
+![Figure S8. Alkaline, hydrometallurgy.](../figures/sankey/sankey_Alkaline_Alkaline_hydro.png)
 
 ## Main figures
 
