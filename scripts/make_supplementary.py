@@ -47,7 +47,7 @@ wb = Workbook(); wb.remove(wb.active)
 ws = wb.create_sheet("README")
 lines = [
  ("Supplementary tables: battery recycling profitability screening", True),
- ("Companion to the manuscript 'Battery chemistry and recycling-route profitability' (Tables S1-S3 cited in Methods; S4-S10 added for completeness).", False),
+ ("Companion to the manuscript 'Battery chemistry and recycling-route profitability' (Tables S1-S3 cited in Methods; S4-S14 added for completeness).", False),
  ("Basis: USD per tonne of gross battery feed; 31 chemistry-route cases (7 LIB chemistries x 4 routes + lead-acid, NiMH, alkaline).", False),
  ("", False),
  ("Sheet", True),
@@ -61,6 +61,10 @@ lines = [
  ("S8  Product quantities and model-reported mass accounting for all 31 cases", False),
  ("S9  Multi-criteria factor scores and weighted score for all 31 cases", False),
  ("S10 Evidence register: reference behind each source code and its verification status", False),
+ ("S11 Chemistry-specific cost and value indicators (expanded analysis)", False),
+ ("S12 Route-specific cost indicators (expanded analysis)", False),
+ ("S13 Conditions under which further recovery matches or beats black mass", False),
+ ("S14 Break-even thresholds for availability, acquisition cost, logistics and capacity", False),
  ("", False),
  ("Provenance and caveats", True),
  ("Values in S1-S6 are the inputs of the original workbook Battery_Recycling_Profitability_Analysis.xlsx, reproduced without change (blue = hard-coded input).", False),
@@ -205,6 +209,64 @@ sheet(wb, "S10", "Table S10. Evidence register: references behind the workbook's
  None, {"Evidence ID": 12, "Reference (as named in the workbook)": 55, "Used for": 55, "Verification status (this audit)": 48}, inputs=False)
 for r in range(4, 4 + len(s10)):
     for c in range(1, 5): wb["S10"].cell(r, c).alignment = Alignment(wrap_text=True, vertical="top")
+
+# ---------------- expanded analysis: S11-S14 ----------------
+LIBC = ["LCO", "NMC111", "NMC622", "NMC811", "NCA", "LFP", "LMO"]
+ie = pd.read_csv(R / "x_indicators_equal.csv")
+# S11 chemistry-specific indicators (equal supply)
+rows = []
+for ch in LIBC:
+    b = ie[(ie.chemistry == ch) & (ie.route == "Mechanical / black mass")].iloc[0]
+    h = ie[(ie.chemistry == ch) & (ie.route == "Hydro")].iloc[0]
+    best = ie[ie.chemistry == ch].sort_values("margin").iloc[-1]
+    rows.append([ch, b.metal_kg, b.contained_value, b.ni_co_share, b.feed, b.feed_to_value, b.cost_per_kg_metal, b.revenue_per_kg_metal,
+                 b.margin, h.margin, b.breakeven_feed, b.breakeven_km, {"Mechanical / black mass": "Black mass", "Hydro": "Hydro", "Pyro + refining": "Pyro", "Direct regeneration": "Direct"}[best.route]])
+s11 = pd.DataFrame(rows, columns=["Chemistry", "Contained Li+Ni+Co+Mn (kg/t)", "Contained value (USD/t)", "Ni+Co share of value", "Feed price (USD/t)",
+    "Feed price / contained value", "Black-mass cost per kg metal (USD/kg)", "Black-mass revenue per kg metal (USD/kg)", "Black-mass margin (USD/t)",
+    "Hydro margin (USD/t)", "Break-even feed price, black mass (USD/t)", "Break-even distance, black mass (km)", "Best route"])
+sheet(wb, "S11", "Table S11. Chemistry-specific cost and value indicators (equal accessible supply, 10 kt/y, 8.5 kt/y throughput)", s11,
+ ["Contained value uses benchmark prices (Table S3) for Li, Ni, Co and Mn in the feed (Table S1). Cost and revenue per kg of metal divide total cost or revenue per tonne of feed by the contained Li+Ni+Co+Mn mass. Break-even feed price is the feed price at which the black-mass margin is zero; break-even distance is the inbound distance at which it is zero.",
+  "Equal supply removes the supply difference between chemistries so that costs and margins are comparable. Derived by src/brp/expanded.py; file results/x_indicators_equal.csv."],
+ None, {"Chemistry": 12}, inputs=False)
+# S12 route-specific indicators
+ri = pd.read_csv(R / "x_route_indicators_equal.csv"); cs = pd.read_csv(R / "x_route_cost_structure.csv")
+nm = {"Mechanical / black mass": "Black mass", "Hydro": "Hydro", "Pyro + refining": "Pyro", "Direct regeneration": "Direct"}
+rows = []
+for _, r in ri.iterrows():
+    c = cs[cs.name == r.route].iloc[0]
+    rows.append([nm[r.route], r.processing, r.logistics, r.fixed_opex, r.capex_per_annual_t, r.capex_annuity, r.value_capture_median,
+                 r.value_capture_min, r.value_capture_max, r.margin_median, r.margin_min, r.margin_max, int(r.n_positive), int(r.n_best), int(r.readiness)])
+s12 = pd.DataFrame(rows, columns=["Route", "Processing (USD/t)", "Logistics (USD/t)", "Fixed OPEX (USD/t)", "Capex per annual tonne (USD per t/y)", "Capital annuity (USD/t)",
+    "Value capture, median", "Value capture, min", "Value capture, max", "Margin, median (USD/t)", "Margin, min (USD/t)", "Margin, max (USD/t)", "Chemistries with margin > 0 (of 7)", "Chemistries where best (of 7)", "Readiness (1-5)"])
+sheet(wb, "S12", "Table S12. Route-specific cost indicators across the seven lithium-ion chemistries (equal accessible supply)", s12,
+ ["Processing, logistics, fixed OPEX and capital annuity are means of the seven LIB chemistries per tonne of feed. Value capture is cathode-product revenue divided by the contained Li+Ni+Co+Mn value at benchmark prices (black-mass revenue uses the payables of Table S5). Margin statistics are over the seven chemistries.",
+  "Derived by src/brp/expanded.py; files results/x_route_indicators_equal.csv and results/x_route_cost_structure.csv."],
+ None, {"Route": 14}, inputs=False)
+# S13 recovery vs black mass
+hy = pd.read_csv(R / "x_recovery_hydro_vs_bm.csv"); dr = pd.read_csv(R / "x_recovery_direct_vs_bm.csv"); py = pd.read_csv(R / "x_recovery_pyro_vs_bm.csv")
+rows = []
+for ch in LIBC:
+    a = hy[hy.chemistry == ch].iloc[0]; d = dr[dr.chemistry == ch].iloc[0]; p_ = py[py.chemistry == ch].iloc[0]
+    rows.append([ch, a.delta, a.d_revenue, a.d_processing, a.d_fixed_cap, a.payable_factor_star, a.bm_revenue_loss_to_tie_pct, a.price_x_star,
+                 p_.delta, d.delta, d.cam_price_base, d.cam_price_zero, d.cam_price_star])
+s13 = pd.DataFrame(rows, columns=["Chemistry", "Hydro minus black mass (USD/t)", "Additional revenue (USD/t)", "Additional processing cost (USD/t)", "Additional fixed + capital cost (USD/t)",
+    "Payable factor at tie (x base)", "Black-mass revenue loss at tie (%)", "Metal price multiplier at tie (x base)", "Pyro minus black mass (USD/t)",
+    "Direct minus black mass (USD/t)", "CAM price, base (USD/kg)", "CAM price, zero margin (USD/kg)", "CAM price, tie with black mass (USD/kg)"])
+sheet(wb, "S13", "Table S13. Conditions under which further recovery matches or exceeds black-mass sale (base-case supply)", s13,
+ ["Delta is the margin of the route minus the margin of black mass for the same feed; it equals additional revenue minus additional processing and fixed + capital cost (logistics and feed cost are identical). Payable factor at tie is the multiple of all black-mass payables (Table S5) at which black mass equals hydro; a negative value means no payable level would do so. Metal price multiplier at tie scales the Li, Ni, Co and Mn benchmark prices (not the CAM prices).",
+  "For direct regeneration the CAM price is the benchmark price of the regenerated cathode: zero-margin price is where direct regeneration breaks even; tie price is where it equals black mass. Derived by src/brp/expanded.py; files results/x_recovery_*_vs_bm.csv."],
+ None, {"Chemistry": 12}, inputs=False)
+# S14 breakpoints
+bp = pd.read_csv(R / "x_breakpoints.csv")
+def nz(v): return None if pd.isna(v) else v
+rows = [[r.chemistry, nz(r.bm_min_supply_tpy), nz(r.bm_max_feed_delta), nz(r.bm_max_logistics_x), nz(r.bm_min_capacity_tpy),
+         nz(r.hy_min_supply_tpy), nz(r.hy_max_feed_delta), nz(r.hy_max_logistics_x), nz(r.hy_min_capacity_tpy)] for r in bp.itertuples()]
+s14 = pd.DataFrame(rows, columns=["Chemistry", "Black mass: minimum accessible supply (t/y)", "Black mass: maximum feed-price increase (USD/t)", "Black mass: maximum logistics multiplier (x)",
+    "Black mass: minimum capacity (t/y)", "Hydro: minimum accessible supply (t/y)", "Hydro: maximum feed-price increase (USD/t)", "Hydro: maximum logistics multiplier (x)", "Hydro: minimum capacity (t/y)"])
+sheet(wb, "S14", "Table S14. Break-even thresholds for availability, acquisition cost, logistics and plant capacity", s14,
+ ["Each threshold is the value of one driver at which the margin of the route is zero, with the other drivers at their equal-supply base values. Blank = no break-even within the range tested (supply up to 8,500 t/y, feed-price change -500 to +1,500 USD/t, logistics multiplier 0-4, capacity 2-50 kt/y with the plant kept full) or the margin is never positive. A minimum capacity of 2,000 t/y is the lower end of the range tested; a negative maximum feed-price increase means the margin is already negative at base feed price.",
+  "Derived by src/brp/expanded.py (breakpoints); file results/x_breakpoints.csv."],
+ None, {"Chemistry": 12}, inputs=False)
 
 
 out = root / "supplementary" / "Supplementary_Tables.xlsx"

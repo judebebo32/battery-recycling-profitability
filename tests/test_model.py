@@ -29,3 +29,21 @@ def test_mechanical_mass_closure_not_negative():
 def test_feed_free_removes_feed_cost():
     e = m.run(an.feed_free(_inp()))["economics"]
     assert (e.feed == 0).all()
+
+
+# ---------------- expanded analysis ----------------
+def test_expanded_thresholds():
+    import brp.expanded as x
+    inp = _inp()
+    hy = x.recovery_vs_blackmass(inp, x.HY)
+    assert abs(hy.loc["NMC811", "delta"] + 708.7) < 1.0          # manuscript: 709 USD/t
+    assert abs(hy.loc["NMC811", "payable_factor_star"] - 0.66) < 0.02
+    assert abs(hy.loc["NMC811", "bm_revenue_loss_to_tie_pct"] - 34.1) < 0.5
+    dr = x.recovery_vs_blackmass(inp, x.DR)
+    assert abs(dr.loc["NMC811", "cam_price_zero"] - 14.38) < 0.05  # manuscript zero-margin CAM price
+
+
+def test_expanded_contained_value():
+    import brp.expanded as x
+    cv = x.contained_value(_inp())
+    assert abs(cv.loc["LCO", "contained_value"] - 6439) < 5

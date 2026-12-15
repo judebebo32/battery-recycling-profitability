@@ -147,6 +147,10 @@ toc = [
  ("S8", "Product quantities and model-reported mass accounting for all 31 cases", "Sections 2.2, 3.2, 5"),
  ("S9", "Multi-criteria factor scores and weighted score for all 31 cases", "Sections 2.6, 3.5"),
  ("S10", "Evidence register: references behind the workbook source codes", "Sections 2.5, 5"),
+ ("S11", "Chemistry-specific cost and value indicators", "Section 3.6"),
+ ("S12", "Route-specific cost indicators", "Section 3.7"),
+ ("S13", "Conditions under which further recovery matches or beats black mass", "Section 3.8"),
+ ("S14", "Break-even thresholds for availability, acquisition cost, logistics and capacity", "Sections 3.8, 3.9"),
 ]
 t = table(["Table", "Content", "Cited in manuscript"], [[(a, None), (b, None), (c, None)] for a, b, c in toc], [0.8, 5.6, 3.4], size=9, left_cols=3)
 para("", after=4)
@@ -154,9 +158,9 @@ para("Supplementary Figures S1-S8 (mass-balance flowsheets for NMC811, LFP, lead
 
 doc.add_heading("About these materials", level=1)
 para("All quantities are expressed per tonne (t) of gross battery feed received at the recycling facility unless stated otherwise, in USD. Equation, section and figure numbers refer to the main manuscript.", after=4)
-para("Provenance. Tables S1-S6 reproduce, without change, the inputs of the original screening workbook (" + WBK + "). Tables S7-S9 are outputs of the Python implementation of the same model, which reproduces every cached workbook value for the 31 cases with a maximum absolute difference of about 5 x 10^-12. This verifies numerical consistency between implementations, not the validity of the underlying process and cost assumptions.", after=4)
+para("Provenance. Tables S1-S6 reproduce, without change, the inputs of the original screening workbook (" + WBK + "). Tables S7-S9 and S11-S14 are outputs of the Python implementation of the same model, which reproduces every cached workbook value for the 31 cases with a maximum absolute difference of about 5 x 10^-12. This verifies numerical consistency between implementations, not the validity of the underlying process and cost assumptions.", after=4)
 para("Assumptions. Most recovery fractions, processing costs, capital costs, feed prices, payables and market ratings are screening assumptions. Table S10 lists the source codes used in Table S4 and the verification status of each reference; entries marked 'Not found' or 'Not confirmed' should be independently verified before the coefficients that cite them are relied upon.", after=4)
-para("Reproducibility. The input tables (CSV), the Python model, the unit tests, the figure scripts and a Google Colab notebook that regenerates all tables and figures are available at " + REPO + ". Table S1-S10 are provided as a workbook (Supplementary_Tables.xlsx) in the same repository.", after=4)
+para("Reproducibility. The input tables (CSV), the Python model, the unit tests, the figure scripts and a Google Colab notebook that regenerates all tables and figures are available at " + REPO + ". Tables S1-S14 are provided as a workbook (Supplementary_Tables.xlsx) in the same repository.", after=4)
 
 # ---------- tables ----------
 def go(name, mode=None):
@@ -254,6 +258,26 @@ caption("Table S10. Evidence register: references behind the workbook source cod
 table(hdr, rows, [0.9, 3.3, 3.1, USABLE - 7.3], size=8, left_cols=4)
 notes_block(["Codes appear in Table S4. Status reflects a record-level check (source record, abstract or publisher page); full texts were generally not read. 'Confirmed' therefore supports existence and the quoted headline value only. Entries marked 'Not found' or 'Not confirmed' should be replaced or verified independently, and the coefficients that cite them (Table S4) justified from primary data before submission."],
  "Reference check recorded in AUDIT.md in the repository (audit date 14 December 2026); original codes from " + WBK + ", sheets 'Routes' and 'Evidence'.")
+
+# S11-S14 (expanded analysis)
+for key, cap, wd, nts, src in (
+ ("S11", "Table S11. Chemistry-specific cost and value indicators (equal accessible supply).", [0.8] + [(USABLE - 1.4) / 11] * 11 + [0.6],
+  ["Contained value uses benchmark prices (Table S3) for the Li, Ni, Co and Mn in the feed (Table S1). Cost and revenue per kg of metal divide the total cost or revenue per tonne of feed by the contained Li+Ni+Co+Mn mass. Break-even feed price and distance are the values at which the black-mass margin is zero. Equal supply (10 kt/y accessible, 8.5 kt/y throughput) removes the supply difference between chemistries."],
+  "Output of src/brp/expanded.py (results/x_indicators_equal.csv). Reported in Section 3.6 and Figure 13."),
+ ("S12", "Table S12. Route-specific cost indicators across the seven lithium-ion chemistries (equal accessible supply).", [0.9] + [(USABLE - 0.9) / 14] * 14,
+  ["Cost items are means over the seven LIB chemistries (USD per tonne of feed). Value capture is cathode-product revenue divided by contained Li+Ni+Co+Mn value at benchmark prices; black-mass revenue uses the payables of Table S5. Margin statistics are over the seven chemistries."],
+  "Output of src/brp/expanded.py (results/x_route_indicators_equal.csv). Reported in Section 3.7 and Figure 14."),
+ ("S13", "Table S13. Conditions under which further recovery matches or exceeds black-mass sale (base-case supply).", [0.8] + [(USABLE - 0.8) / 12] * 12,
+  ["Delta is the margin of the route minus the margin of black mass; it equals additional revenue minus additional processing and fixed + capital cost. The payable factor at tie is the multiple of all black-mass payables at which black mass equals hydro (negative: no payable level does). The metal price multiplier scales the Li, Ni, Co and Mn benchmark prices, not the CAM prices. For direct regeneration the CAM price is the benchmark price of the regenerated cathode."],
+  "Output of src/brp/expanded.py (results/x_recovery_*_vs_bm.csv). Reported in Section 3.8 and Figure 15."),
+ ("S14", "Table S14. Break-even thresholds for availability, acquisition cost, logistics and plant capacity.", [0.9] + [(USABLE - 0.9) / 8] * 8,
+  ["Each threshold is the value of one driver at which the route's margin is zero, other drivers at their equal-supply base values. A dash means no break-even within the range tested (supply up to 8,500 t/y; feed-price change -500 to +1,500 USD/t; logistics multiplier 0-4; capacity 2-50 kt/y with the plant kept full). A minimum capacity of 2,000 t/y is the lower end of the range tested."],
+  "Output of src/brp/expanded.py (results/x_breakpoints.csv). Reported in Sections 3.8-3.9 and Figure 16.")):
+    brk()
+    title, hdr, rows, notes = go(key)
+    caption(cap)
+    table(hdr, rows, wd, size=7, dash=True, left_cols=1)
+    notes_block(nts, src)
 
 doc.core_properties.title = "Supplementary Materials: " + TITLE
 doc.core_properties.author = "[Author names]"

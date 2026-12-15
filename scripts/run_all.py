@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 import pandas as pd
-from brp import model as m, analysis as an, figures as fg, flowsheets as fs
+from brp import model as m, analysis as an, figures as fg, flowsheets as fs, expanded as xp, figures_expanded as fx
 
 xlsx = sys.argv[1] if len(sys.argv) > 1 else None
 if xlsx:
@@ -25,6 +25,17 @@ an.mass_balance_consistency(res).to_csv(T / "mass_closure.csv")
 fg.fig_margin_heatmap(res, F); fg.fig_annual_net(res, F); fg.fig_cost_stack(res, F)
 fg.fig_equal_supply(tab, F); fg.fig_breakeven_feed(tab, F); fg.fig_sensitivity(sens, F)
 fg.fig_scale(scale, F); mcs, mcb = an.monte_carlo(inp); mcs.to_csv(T / "monte_carlo_stats.csv"); mcb.to_csv(T / "monte_carlo_best_route.csv"); fg.fig_monte_carlo(mcs, mcb, F); fg.fig_mcda(res, F); fg.fig_price_grid(pg, F); fg.fig_mass_closure(res, F)
+
+# ---- expanded analysis (chemistry- and route-specific indicators, recovery vs black mass, drivers, regimes)
+for k, v in xp.run_all(inp).items():
+    v.to_csv(T / f"{k}.csv")
+sw = xp.driver_sweeps(inp)
+for k, v in sw.items():
+    v.to_csv(T / f"x_sweep_{k}.csv")
+fx.fig_chemistry_indicators(inp, F); fx.fig_route_indicators(inp, F); fx.fig_recovery_vs_blackmass(inp, F)
+fx.fig_selection_drivers(inp, F, sweeps=sw)
+g = fx.fig_selection_regimes(inp, F)
+g["c"][2].to_csv(T / "x_regime_c.csv", index=False); g["d"][2].to_csv(T / "x_regime_d.csv", index=False)
 
 fs.draw_methodology(F / "fig01_methodology_flowsheet.png")
 FS = F / "flowsheets"; FS.mkdir(parents=True, exist_ok=True)

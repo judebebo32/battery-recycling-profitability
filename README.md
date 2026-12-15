@@ -7,12 +7,15 @@ Python port, audit and extensions of `Battery_Recycling_Profitability_Analysis.x
 ## Layout
 - `src/brp/model.py` – port of the workbook (mass balance, revenue, economics, MCDA, sensitivity, scale, break-even)
 - `src/brp/analysis.py` – audit scenarios (equal supply, USGS Co price, free feed, price grid)
-- `src/brp/figures.py`, `src/brp/flowsheets.py` – matplotlib figures and Graphviz flowsheets
+- `src/brp/figures.py`, `src/brp/flowsheets.py` – matplotlib figures and flowsheets
+- `src/brp/expanded.py` – expanded analysis: chemistry-specific indicators (contained value, cost per kg of metal, break-even feed price and distance), route-specific indicators, closed-form conditions under which hydrometallurgy or direct regeneration matches black mass, one-at-a-time driver sweeps and break-even thresholds, regime maps
+- `src/brp/figures_expanded.py` – five four-panel (a-d) figures: `fig13`-`fig17` (manuscript Figures 11-15)
 - `data/*.csv` – inputs extracted from the workbook; `results/*.csv` – outputs
 - `scripts/verify_against_workbook.py` – checks the port against the workbook's cached values
 - `scripts/run_all.py` – regenerates everything (`python scripts/run_all.py [workbook.xlsx]`)
-- `figures/` (11 figures, `fig01` is the methodology flowsheet) and `figures/flowsheets/` (31 colour-coded flowsheets)
-- `manuscript/manuscript.md` (+ `.docx`), `AUDIT.md`
+- `figures/` (17 figures; `fig01` is the methodology flowsheet, `fig13`-`fig17` the expanded four-panel figures) and `figures/flowsheets/` (31 colour-coded flowsheets)
+- `manuscript/manuscript.md` (+ `.docx`), `manuscript/Manuscript_expanded.docx` (third draft with Sections 2.9 and 3.6-3.9), `supplementary/` (Tables S1-S14 as xlsx and Word), `AUDIT.md`
+- `results/x_*.csv` – outputs of the expanded analysis (indicators, thresholds, sweeps, regime grids)
 
 ## Run
 ```
