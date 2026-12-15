@@ -1,6 +1,8 @@
 # Battery recycling profitability: chemistry x route screening
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/judebebo32/battery-recycling-profitability/blob/main/notebooks/battery_recycling_colab.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/judebebo32/battery-recycling-profitability/blob/main/notebooks/battery_recycling_colab.ipynb) main analysis, Figures 1-10 and 16
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/judebebo32/battery-recycling-profitability/blob/main/notebooks/expanded_analysis_colab.ipynb) expanded analysis, four-panel Figures 11-15
 
 Python port, audit and extensions of `Battery_Recycling_Profitability_Analysis.xlsx` (31 chemistry-route cases, USD per tonne of feed), with figures, mass-balance flowsheets and a manuscript draft.
 
